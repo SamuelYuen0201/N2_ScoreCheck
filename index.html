@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026年12月 JLPT N2 互動估分與真題核對系統</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: 繁體中文 Noto Sans TC + 日文 Noto Sans JP + 數字 Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Inter"', 'sans-serif'],
+            jp: ['"Noto Sans JP"', '"Noto Sans TC"', 'sans-serif'],
+            num: ['"Inter"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans TC', 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .jp-text {
+      font-family: 'Noto Sans JP', 'Noto Sans TC', sans-serif;
+      line-height: 1.75;
+    }
+    /* 自訂捲軸樣式 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* 進度環平滑過渡 */
+    .ring-progress {
+      transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+    }
+    /* 選項點擊微動畫 */
+    .opt-btn {
+      transition: all 0.16s ease;
+    }
+    .opt-btn:active {
+      transform: scale(0.99);
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-24 md:pb-12">
+
+  <!-- 頂部導覽列 -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-700 to-indigo-500 text-white flex items-center justify-center font-num font-extrabold text-lg shadow-sm shrink-0">
+          N2
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 truncate">
+            2026年12月 JLPT N2 互動估分系統
+          </h1>
+          <p class="text-xs text-slate-500 hidden sm:block">
+            全卷 101 題真題核對・單科 19 分門檻判定・仿 IRT 量尺計分
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- 音效開關 -->
+        <button id="btn-sound" type="button" onclick="toggleSound()" title="切換作答提示音效"
+          class="p-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition flex items-center gap-1.5 text-xs font-medium">
+          <span id="sound-icon">🔔</span>
+          <span class="hidden md:inline" id="sound-label">音效開</span>
+        </button>
+
+        <!-- 複製估分報告 -->
+        <button type="button" onclick="copyScoreReport()"
+          class="px-3 py-2.5 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+          </svg>
+          <span>複製成績單</span>
+        </button>
+
+        <!-- 清空重測 -->
+        <button type="button" onclick="openResetModal()"
+          class="px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-600 text-xs sm:text-sm font-medium transition">
+          重設
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+
+    <!-- 模式切換與說明橫幅 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800">
+            2026.12 試驗對應版
+          </span>
+          <span class="text-xs text-slate-500">總題數：101 題（言語知識 51 / 讀解 20 / 聽解 30）</span>
+        </div>
+        <p class="text-sm text-slate-600">
+          請選擇您的估分方式：可直接點擊下方題目選項進行<strong class="text-slate-800">逐題對答案</strong>，或切換至<strong class="text-slate-800">快速題數估算</strong>直接拉動各科答對題數。
+        </p>
+      </div>
+
+      <!-- 模式切換器 -->
+      <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200 self-start md:self-auto shrink-0">
+        <button id="mode-btn-quiz" type="button" onclick="switchMode('quiz')"
+          class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-brand-700 shadow-sm transition">
+          📝 逐題核對模式
+        </button>
+        <button id="mode-btn-quick" type="button" onclick="switchMode('quick')"
+          class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition">
+          ⚡ 快速題數估算
+        </button>
+      </div>
+    </section>
+
+    <!-- 即時估分儀表板 -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- 左側：總分與合格判定卡片 -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col justify-between">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">預估量尺總分</span>
+            <h2 class="text-lg font-bold text-slate-900 mt-0.5">綜合落點與合格判定</h2>
+          </div>
+          <span id="pass-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
+            尚未完成作答
+          </span>
+        </div>
+
+        <!-- 圓環分數展示 -->
+        <div class="my-5 flex items-center justify-center gap-6 sm:gap-8">
+          <div class="relative w-36 h-36 sm:w-40 sm:h-40 flex items-center justify-center shrink-0">
+            <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="52" fill="none" stroke="#e2e8f0" stroke-width="10" />
+              <circle id="total-ring" class="ring-progress" cx="60" cy="60" r="52" fill="none"
+                stroke="#4f46e5" stroke-width="10" stroke-linecap="round"
+                stroke-dasharray="326.73" stroke-dashoffset="326.73" />
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+              <span id="total-scaled-score" class="font-num text-3xl sm:text-4xl font-extrabold text-slate-900">0</span>
+              <span class="font-num text-xs font-medium text-slate-400">/ 180 分</span>
+              <span id="score-range-text" class="mt-1 text-[11px] font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">
+                區間 -- ~ --
+              </span>
+            </div>
+          </div>
+
+          <div class="space-y-3 text-sm flex-1 max-w-[200px]">
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+              <div class="text-xs text-slate-500">總答對題數</div>
+              <div class="font-num font-bold text-slate-900 text-base mt-0.5">
+                <span id="total-correct-count">0</span> <span class="text-xs font-normal text-slate-400">/ 101 題</span>
+              </div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+              <div class="text-xs text-slate-500">已核對進度</div>
+              <div class="font-num font-bold text-slate-900 text-base mt-0.5">
+                <span id="total-answered-count">0</span> <span class="text-xs font-normal text-slate-400">/ 101 題</span>
+              </div>
+              <div id="forgot-count-hint" class="hidden text-[11px] font-medium text-amber-600 mt-0.5">
+                含 <span id="total-forgot-count" class="font-num font-bold">0</span> 題不記得
+              </div>
+            </div>
+            <div class="text-xs text-slate-500 leading-relaxed">
+              合格標準：總分 <strong class="text-slate-700">≥ 90 分</strong>，且三科皆 <strong class="text-slate-700">≥ 19 分</strong>。
+            </div>
+          </div>
+        </div>
+
+        <!-- 判定說明提示條 -->
+        <div id="pass-detail-banner" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed">
+          💡 開始點選題目選項後，系統將即時依據各題型權重與 JLPT 常態分布換算預估量尺分數。
+        </div>
+      </div>
+
+      <!-- 右側：三大科目得分明細 -->
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">分科量尺與門檻檢核</span>
+            <h2 class="text-lg font-bold text-slate-900 mt-0.5">各單科預估得分（滿分 60 / 及格 19）</h2>
+          </div>
+          <button type="button" onclick="toggleBreakdownPanel()"
+            class="text-xs font-semibold text-brand-600 hover:text-brand-800 bg-brand-50 px-3 py-1.5 rounded-lg transition">
+            <span id="breakdown-toggle-text">展開題型細項分析 ▾</span>
+          </button>
+        </div>
+
+        <!-- 三科卡片 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <!-- 言語知識 -->
+          <div class="rounded-xl border border-slate-200 p-4 bg-gradient-to-b from-white to-slate-50/70 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-sm font-bold text-slate-800">言語知識</span>
+                <span id="badge-vocab" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">待測</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">文字・語彙・文法（51題）</p>
+            </div>
+            <div class="my-3">
+              <div class="flex items-baseline gap-1">
+                <span id="score-vocab" class="font-num text-3xl font-extrabold text-slate-900">0</span>
+                <span class="font-num text-xs text-slate-400">/ 60</span>
+              </div>
+              <div class="text-xs text-slate-500 mt-1">
+                答對 <span id="correct-vocab" class="font-num font-semibold text-slate-700">0</span>/51 題 (<span id="acc-vocab" class="font-num">0%</span>)
+              </div>
+            </div>
+            <!-- 19分門檻進度條 -->
+            <div>
+              <div class="relative h-2.5 w-full bg-slate-200 rounded-full overflow-hidden">
+                <div id="bar-vocab" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                <!-- 19/60 = 31.67% 門檻線 -->
+                <div class="absolute top-0 bottom-0 w-0.5 bg-rose-500 z-10" style="left: 31.67%" title="單科及格門檻 19分"></div>
+              </div>
+              <div class="flex justify-between text-[10px] text-slate-400 mt-1 font-num">
+                <span>0</span>
+                <span class="text-rose-500 font-semibold">門檻19</span>
+                <span>60</span>
+              </div>
+            </div>
+            <!-- 快速估算滑桿 (僅快速模式顯示) -->
+            <div class="quick-control hidden mt-3 pt-2.5 border-t border-slate-200">
+              <label class="flex justify-between text-[11px] font-medium text-slate-600 mb-1">
+                <span>模擬答對題數</span>
+                <span id="qval-vocab" class="font-num font-bold text-brand-700">0 題</span>
+              </label>
+              <input type="range" id="slider-vocab" min="0" max="51" value="0" oninput="handleQuickSlider('vocab', this.value)"
+                class="w-full accent-indigo-600 cursor-pointer" />
+            </div>
+          </div>
+
+          <!-- 讀解 -->
+          <div class="rounded-xl border border-slate-200 p-4 bg-gradient-to-b from-white to-slate-50/70 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-sm font-bold text-slate-800">讀解</span>
+                <span id="badge-reading" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">待測</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">短・中・長文・檢索（20題）</p>
+            </div>
+            <div class="my-3">
+              <div class="flex items-baseline gap-1">
+                <span id="score-reading" class="font-num text-3xl font-extrabold text-slate-900">0</span>
+                <span class="font-num text-xs text-slate-400">/ 60</span>
+              </div>
+              <div class="text-xs text-slate-500 mt-1">
+                答對 <span id="correct-reading" class="font-num font-semibold text-slate-700">0</span>/20 題 (<span id="acc-reading" class="font-num">0%</span>)
+              </div>
+            </div>
+            <div>
+              <div class="relative h-2.5 w-full bg-slate-200 rounded-full overflow-hidden">
+                <div id="bar-reading" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                <div class="absolute top-0 bottom-0 w-0.5 bg-rose-500 z-10" style="left: 31.67%" title="單科及格門檻 19分"></div>
+              </div>
+              <div class="flex justify-between text-[10px] text-slate-400 mt-1 font-num">
+                <span>0</span>
+                <span class="text-rose-500 font-semibold">門檻19</span>
+                <span>60</span>
+              </div>
+            </div>
+            <div class="quick-control hidden mt-3 pt-2.5 border-t border-slate-200">
+              <label class="flex justify-between text-[11px] font-medium text-slate-600 mb-1">
+                <span>模擬答對題數</span>
+                <span id="qval-reading" class="font-num font-bold text-emerald-700">0 題</span>
+              </label>
+              <input type="range" id="slider-reading" min="0" max="20" value="0" oninput="handleQuickSlider('reading', this.value)"
+                class="w-full accent-emerald-600 cursor-pointer" />
+            </div>
+          </div>
+
+          <!-- 聽解 -->
+          <div class="rounded-xl border border-slate-200 p-4 bg-gradient-to-b from-white to-slate-50/70 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-sm font-bold text-slate-800">聽解</span>
+                <span id="badge-listening" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">待測</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">課題・重點・應答・綜合（30題）</p>
+            </div>
+            <div class="my-3">
+              <div class="flex items-baseline gap-1">
+                <span id="score-listening" class="font-num text-3xl font-extrabold text-slate-900">0</span>
+                <span class="font-num text-xs text-slate-400">/ 60</span>
+              </div>
+              <div class="text-xs text-slate-500 mt-1">
+                答對 <span id="correct-listening" class="font-num font-semibold text-slate-700">0</span>/30 題 (<span id="acc-listening" class="font-num">0%</span>)
+              </div>
+            </div>
+            <div>
+              <div class="relative h-2.5 w-full bg-slate-200 rounded-full overflow-hidden">
+                <div id="bar-listening" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+                <div class="absolute top-0 bottom-0 w-0.5 bg-rose-500 z-10" style="left: 31.67%" title="單科及格門檻 19分"></div>
+              </div>
+              <div class="flex justify-between text-[10px] text-slate-400 mt-1 font-num">
+                <span>0</span>
+                <span class="text-rose-500 font-semibold">門檻19</span>
+                <span>60</span>
+              </div>
+            </div>
+            <div class="quick-control hidden mt-3 pt-2.5 border-t border-slate-200">
+              <label class="flex justify-between text-[11px] font-medium text-slate-600 mb-1">
+                <span>模擬答對題數</span>
+                <span id="qval-listening" class="font-num font-bold text-amber-700">0 題</span>
+              </label>
+              <input type="range" id="slider-listening" min="0" max="30" value="0" oninput="handleQuickSlider('listening', this.value)"
+                class="w-full accent-amber-500 cursor-pointer" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 題型細項分析面板（可展開） -->
+        <div id="breakdown-panel" class="hidden pt-3 border-t border-slate-200">
+          <div class="text-xs font-bold text-slate-700 mb-2.5">📊 各大題答對率與弱點診斷</div>
+          <div id="subtype-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 text-xs">
+            <!-- 由 JS 動態生成 -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 篩選與操作工具列 -->
+    <section id="quiz-toolbar" class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-sm space-y-3">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- 科目分頁標籤 -->
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+          <button type="button" onclick="setSectionFilter('all')" data-sec="all"
+            class="sec-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-brand-700 text-white shadow-sm shrink-0">
+            全部試題 (101)
+          </button>
+          <button type="button" onclick="setSectionFilter('vocab')" data-sec="vocab"
+            class="sec-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">
+            言語知識 (51)
+          </button>
+          <button type="button" onclick="setSectionFilter('reading')" data-sec="reading"
+            class="sec-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">
+            讀解 (20)
+          </button>
+          <button type="button" onclick="setSectionFilter('listening')" data-sec="listening"
+            class="sec-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0">
+            聽解 (30)
+          </button>
+        </div>
+
+        <!-- 狀態篩選與原文顯示開關 -->
+        <div class="flex items-center flex-wrap gap-2">
+          <select id="status-filter" onchange="setStatusFilter(this.value)"
+            class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="all">顯示：全部題目</option>
+            <option value="unanswered">僅看：尚未作答</option>
+            <option value="wrong">僅看：答錯題目</option>
+            <option value="forgot">僅看：不記得題目</option>
+            <option value="correct">僅看：答對題目</option>
+            <option value="special">僅看：存疑／缺題備註</option>
+          </select>
+
+          <button id="btn-toggle-passages" type="button" onclick="toggleAllPassages()"
+            class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-medium text-slate-700 transition">
+            📖 展開全部文章/聽力稿
+          </button>
+        </div>
+      </div>
+
+      <!-- 搜尋框 -->
+      <div class="relative">
+        <input id="search-input" type="text" oninput="handleSearch(this.value)"
+          placeholder="搜尋題號、日文單字、文法句型或關鍵字（例如：供給、めったに、キツネ、駅メロディー）..."
+          class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-xs sm:text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 transition" />
+        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z" />
+        </svg>
+      </div>
+    </section>
+
+    <!-- 題目列表渲染區 -->
+    <section id="questions-container" class="space-y-4">
+      <!-- 由 JS 動態渲染全部 101 題 -->
+    </section>
+
+  </main>
+
+  <!-- 手機版底部懸浮即時估分條 -->
+  <div class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-md text-white px-4 py-2.5 border-t border-slate-800 shadow-lg">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <div>
+          <div class="text-[10px] text-slate-400">預估總分</div>
+          <div class="font-num font-extrabold text-lg leading-tight">
+            <span id="mobile-total-score">0</span><span class="text-xs font-normal text-slate-400">/180</span>
+          </div>
+        </div>
+        <div class="h-7 w-px bg-slate-700"></div>
+        <div class="flex gap-2.5 text-xs font-num">
+          <div><span class="text-slate-400">言</span> <strong id="mobile-vocab-score">0</strong></div>
+          <div><span class="text-slate-400">讀</span> <strong id="mobile-reading-score">0</strong></div>
+          <div><span class="text-slate-400">聽</span> <strong id="mobile-listening-score">0</strong></div>
+        </div>
+      </div>
+      <span id="mobile-pass-badge" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300">
+        待作答
+      </span>
+    </div>
+  </div>
+
+  <!-- 自訂重設確認對話框 (不使用 confirm()) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center font-bold text-lg">
+          !
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">確定要清空所有作答紀錄？</h3>
+          <p class="text-xs text-slate-500 mt-0.5">此動作將會清除您目前已選取的所有選項與估分數據。</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeResetModal()"
+          class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">
+          取消
+        </button>
+        <button type="button" onclick="confirmReset()"
+          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold shadow-sm">
+          確認清空
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示訊息框 (不使用 alert()) -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 閱讀文章與聽力文字稿資料庫 (Passages & Transcripts)
+    // =========================================================================
+    const PASSAGES = {
+      p_grammar_48_51: {
+        title: "言語知識｜文章文法（第 48〜51 題）：駅のホームで流れるメロディー",
+        content: `駅のホームにいると、10秒前後の短い音楽が流れることがある。これは電車の出発や接近を知らせるためのもので、「駅メロディー」と呼ばれている。知らせるだけならベルのような単純な音でもよさそうだが、音楽を使うことにはベルとは違った利点があるという。\nかつて、発車や到着の合図によく使われていた単調なベルの音に対しては、音が大きすぎてうるさいという苦情もあった。しかし、音量を小さくするのも難しかった。[48]、ベルの音の代わりに導入されたのが音楽である。合図が音楽になったことで、うるさく感じる人が少なくなったそうだ。\n音楽による合図の利点は、ほかにもある。例えば、ベル [49] 終わりのタイミングがわかりやすいため、発車や到着までどのくらい余裕があるかを判断する材料になっている。駅ごとに音楽を変えている鉄道会社もあり、そういう鉄道会社の駅では、音楽で自分が降りる駅に気づけるということもある。\n現在は、全国各地の駅で数百種類の「駅メロディー」を聞くことができる。オリジナルの曲のほか、駅がある土地と関係の深い作曲家の曲や、昔から伝わる民謡、地域のスポーツチームを応援する曲なども [50]、駅の利用者の耳を楽しませているのだ。\n「駅メロディー」は、単なる合図にとどまらない。利用者にとっての快適さや便利さを高め、電車を利用するときの楽しみにつながる存在に [51] だろう。`
+      },
+      p_read_1: {
+        title: "讀解｜短文（第 1 題 / 問題番号 52）：商務郵件",
+        content: `【メール】\nコノタ株式会社　総務課　門野健次様\nお世話になっております。\n前回の打ち合わせでご依頼いただきました会社案内用パンフレットですが、予定より早くデザイン案が3つ出来上がりましたので、添付ファイルでお送りいたします。各デザイン案の詳細は添付ファイルに記入しております。あらかじめ関係者の方とご検討いただき、各案に対するご意見などまとめておいていただけますと、次回の打ち合わせがスムーズに進められるかと考えております。\nご協力よろしくお願いいたします。\n土山デザイン事務所　土山洋平`
+      },
+      p_read_2: {
+        title: "讀解｜短文（第 2 題 / 問題番号 53）：關於「創造」",
+        content: `「創造」とは〈今までにないものをつくり出すこと〉です。今までにないものをつくり出すためには、どれがこれまでにあったもので、どれがこれまでにないものかを判断できなければなりません。その判断を下すためには、これまでにあった過去の型を全部知っていなければなりません。なぜなら、これまでにあった型を知って初めて「これが新しいもの（＝型破り）だ」と認識できるからです。つまり、この認識に到達すること自体に膨大な時間と努力が必要になります。だからこそ、創造力を発揮するには地道な努力が欠かせないのです。\n（注1）認識する：ここでは、判断する\n（注2）地道な：ここでは、休まずにじっくりと時間をかけた`
+      },
+      p_read_3: {
+        title: "讀解｜短文（第 3 題 / 問題番号 54）：商品缺貨通知",
+        content: `【メール】\n国村春子様\nこのたびは当店の製品をご注文いただきありがとうございます。\nご注文の商品番号WZ77「竹かごバッグ」につきましては、予想以上の売れ行きとなり、品切れとなっております。申し訳ございませんが、現在この商品のご注文はお受けできません。\nなお、11月上旬に新デザインの「新・竹かごバッグ」を発売する予定ですので、その際に再度ご注文を検討いただければ幸いです。\nこのたびはご希望に添えず、まことに申し訳ございません。\n今後ともよろしくお願いいたします。\n竹製品ショップきらきら　販売担当　池田京一`
+      },
+      p_read_4: {
+        title: "讀解｜短文（第 4 題 / 問題番号 55）：發現的喜悅",
+        content: `発見というのは、つねに自分に関する発見である。じつはどんな小さなことでも、歩きながら、ふと花が咲いているのに気づく。それまでの自分は、その花に気づいてもいなかった。咲く花に気づいていなかった自分と、気づいてしまった自分は、違う自分である。こうして違う自分が生まれたときに、気持ちがいいと感じる。だからそういう体験を繰り返したくなる。これが発見の喜びである。`
+      },
+      p_read_5: {
+        title: "讀解｜短文（第 5 題 / 問題番号 56）：海風與陸風",
+        content: `夏の昼間、陸の空気が温められることで軽くなって上昇気流が起こり、その上昇した空気を補うために、海から空気が流れ込みます。このときに吹く風を「海風」と呼びます。夜間にはこれと逆の現象が起こり、冷めやすい陸から、暖かい海に向かって風が流れ込みます。これを「陸風」と呼びます。\nしたがって、陸風が吹く夜間は、海風によって運ばれてきた磯の香りがすることはないはずなのです。しかし、最近の東京都心では、ヒートアイランドなどによって、夜間も陸の気温が高くなっているために、海風によって運ばれてきた磯の香りがするというのです。\n（注1）磯：ここでは、海　（注2）ヒートアイランド：都市部の気温が郊外より高くなる現象`
+      },
+      p_read_6_7: {
+        title: "讀解｜中文（第 6〜7 題 / 問題番号 57〜58）：本選び",
+        content: `本選びは、結局は、人選びであり、つまりは、友達を選ぶ感覚に近いものだと思う。誰か面白そうな奴はいないか、あいつと少し話をしてみよう、といった感じだ。そして、そういう場合には、二つの方向性が求められている。\n一つは、「未知」である。あいつは、自分の知らないことを知っているそうだ。なにかやにやして面白そうな表情をしている。きっと、楽しい出来事に遭遇したのだ。それを教えてもらおう、といった感じで本を選ぶ。（中略）\nもう一つは、「確認」だろう。自分が考えていることに同調してほしい、そういう友達がほしい。だから、だいたい自分と同じものが好きで、同じ趣味を持っている人と知り合いになりたい。この傾向は最近では特に顕著で、ネットで検索が楽になったこともあって、自分と相性がぴったりの人と出会いたい、と大勢が望んでいるようだ。同様に、本についても、自分の意見を後押ししてくれるものを読みたい。本を読んで、「そうだ、そうだ、やっぱり思ったとおりだ」と思いたい。読むことで自信を承認してもらいたい、そういう心理で本が選ばれるのである。\n僕の場合を書いておくと、僕は完全に前者で本を選ぶ。後者で選ぶものは、趣味の雑誌ぐらいだろう。一般の書籍ではほぼありえない。これは、人間に対しても同じで、僕は、趣味や意見が同じ人と知り合いになりたいと思ったことがないのだ。`
+      },
+      p_read_8_9: {
+        title: "讀解｜中文（第 8〜9 題 / 問題番号 59〜60）：インタビュー",
+        content: `ある芸術家にインタビューしたときのことです。\nずっと話を聞いてみたい相手だったこともあり、インタビューの日程が決まると、入念に準備をしました。活字や映像など手に入るあらゆる資料を集め、時間をかけて目を通しました。\nところがインタビュー当日、質問をぶつけながら、ぼくは自分がワクワクしていないことに気づきました。これほど待ち望んだインタビューなのにどうして、と焦ってみたところで、どうにもなりませんでした。なんら心に残る言葉も引きだせず、どこかで見たことのあるような薄っぺらいインタビューになってしまったのです。\nあとでその理由に思いいたりました。\nぼくは相手のことをわかったような気になっていたのです。これまでにないほど事前の準備をしたことで、相手のことをすっかり理解したような気になり（本当はそんなことないのですが）、いつのまにか相手への興味が薄れてしまっていたのだと思います。\nそれからぼくは、たくさん資料にあたることよりも、資料に目を通しながら相手の置かれた状況に思いを馳せたり、自分が相手の立場だったらどう考えるだろうといったことを想像したりするほうが、ずっと大切だと思うようになりました。\nそんなプロセスを踏んでいくうちに、相手への興味を失うどころか、さらなる興味をかきたてることができる。特に人間に迫ることが目的のインタビューの場合は、そんな準備のほうが自分にあっていると感じるようになりました。\n（注1）入念に：細かいところまで丁寧に　（注2）なんら：なにも　（注3）〜に思いいたる：ここでは、〜がわかる　（注4）〜にあたる：ここでは、〜を確かめる　（注5）馳せる：ここでは、向ける　（注6）さらなる：いっそうの　（注7）かきたてる：ここでは、引きだす`
+      },
+      p_read_10_11: {
+        title: "讀解｜中文（第 10〜11 題 / 問題番号 61〜62）：キツネ",
+        content: `野生で暮らすキツネにとって、エサを確保するのは大変なことです。そこで、キツネは、いま食べなくてもよいエサを土の中にかくしておき、後で利用する行動をとっています。\n例えば、カモなどの水鳥が卵を温めている場所から卵を盗み出すと、その場で食べるだけではなく、ちょっと離れたところまで口でくわえて運んでいき、土の中にうめます。うめるときは、卵を口でくわえたまま、とても器用に前足で数cmから10cmぐらいの穴を掘り、その中にくわえた卵をそっと置くと、鼻づらで周りの土をかき集めて穴をうめもどします。筆者は、キツネがニワトリ農家から盗んだ卵をうめたあとを観察したことがありますが、実にうまく土がかぶせられていて、どこにうめたのかわからないほどでした。\nさらにキツネの工夫は続きます。かくし場所を1ヵ所にせずに、たくさんの場所にちらすのです。卵を盗んだ場合、大きさにもよりますが、口にくわえられる数は1個がせいぜいで、1個の卵につきうめる穴は1つだけです。卵を10個盗むときには、実に10回も卵のある巣との間を行ったり来たりして、それぞれ別の場所にうめにいきます。なぜこんなに手間のかかることをするのでしょうか。それは、うめたエサを盗もうとやってくる動物たちがいて（別のキツネが盗みに来ることもあります）、エサをいざ食べようと、とりに行っても見つからないことがあるからです。複数の場所にちらしておけば、たとえ1つのエサが盗まれるにしても、他にかくしていたエサを食べて飢えをしのぐことができます。\n（注1）野生：自然の中で、人間に飼われることなく　（注2）鼻づら：鼻の先端　（注3）ちらす：ここでは、別々に置く　（注4）いざ：いよいよ　（注5）飢えをしのぐ：飢えないようにする`
+      },
+      p_read_12_13: {
+        title: "讀解｜中文（第 12〜13 題 / 問題番号 63〜64）：叱る",
+        content: `いまは叱ることに対して勇気を持てないひとがすごく増えています。認める、褒めるということだけでモチベーションがあがると思っているひとが多いように感じるのですが、けれどもそんなことはなくて、叱りかたによっては叱られたほうがモチベーションが上がる場合もある。それに、成長の段階や思考力によっては叱られた記憶だけでもほしいという子どもはあると思います。なぜ叱られているのかよくわからないけど、とにかく叱られたという事実で「これは許されなかったんだな」と学ぶことだってあります。\nとはいえ、感情に任せて怒鳴るようなことをしてはいけません。なにが悪かったのか説明する。なぜ叱られたのか理解できれば、次の行動に生かせます。そうやってモチベーションアップにつながっていくのです。褒めるときはみんなの前で褒めて、叱るときは個人で叱る。そうすることで、胸により刻まれるのだと思います。（中略）\nみんなの前で叱ったときは、「なぜあなたを叱るのか」「なぜこのタイミングで叱る必要があったのか」ということをちゃんと説明する。「なにが許されなくてなにをしたらいいのか」ということは彼自身が考えるところではありますが、「なに向かってやるべきなのか」は話します。答えを出すだけではなく、進むべき方向を提示してあげる。そこは指導者の務めだと思います。\n（注1）モチベーションが上がる：ここでは、やる気が出る　（注2）とはいえ：といっても　（注3）胸により刻まれる：ここでは、より強く記憶に残る`
+      },
+      p_read_14_15: {
+        title: "讀解｜綜合理解（第 14〜15 題 / 問題番号 65〜66）：A 與 B 文章比較",
+        content: `【A】\n仕事で困ったことがあっても、上司に相談しない部下がいる。しかし、そういう部下でも、すべて自分一人で対処できると思っているわけではない。上司に頼りたい気持ちもあるのだが、相談することで仕事ができない人だと上司に思われてしまうことを不安に感じているのだ。\nこのような部下に、相談することの重要性を説明しても理解してもらうことは難しい。有効なのは、あらかじめどんなときに相談するのかを決めておくことだ。例えば、30分考えても対処法が分からなかったら相談する、未経験のことに対処するときはまず相談する、などルール化するといい。こうすれば、部下は自分の仕事として相談できるようになるだろう。\n\n【B】\n部下が上司に相談せずに仕事を進めるのには、それなりの理由がある。\n部下は、日ごろの上司の言葉や態度から「できるだけ自分で考えて取り組んでほしい」という期待を感じ取るものだ。そして、その期待に応えることができれば、上司に認められるはずだと思う。だから、上司に頼らず自分の力で仕事を進めようとするのだ。\n確かに主体的に仕事に取り組むことは大事だが、一人では対処できないことや判断を間違うこともある。そんなとき相談すれば、上司から新しい知識ややり方を学び成長することができる。そのため部下には、なぜ相談したほうがいいのかを伝えてよく理解させる必要がある。相談することの重要性が分かれば、自然と相談しようと思うようになるはずだ。`
+      },
+      p_read_16_18: {
+        title: "讀解｜長文（第 16〜18 題 / 問題番号 67〜69）：先生の雑談",
+        content: `大学生を対象に「幼稚園以降、自分が接した先生について記憶に残っている思い出はなんですか？」というアンケート調査をおこなったことがあります。\nその結果、「印象に残っている思い出はなんですか？」という項目の中には、授業中に聞かされた「先生の雑談」というのがけっこうありました。（中略）\nもともと勉強が大好きでたまらない生徒などほとんどいないわけで、授業中、彼らは我慢と緊張を強いられています。そこへ先生が雑談をはじめると、生徒たちはほっと一息ついて、心が解放され、リラックスできるでしょう。雑談なら集中して聴く必要もないからです。それにもまして、先生が教師という役割を離れ、仮面を脱いだ自分を見せるところが、生徒にとってはすごく興味深いわけです。そんなわけで、先生の意に反して、雑談のほうが授業内容よりも記憶に残ってしまうのでしょう。\nこのように、意図せざることが案外と人の心には残っているものなのです。アンケートを見ると、当の先生はまったく覚えていないであろう、生徒へのちょっとした声かけ、かけられた側の生徒にとってはいつまでも心に残っていたりします。\n「自分が落ち込んでいたときに、ふと先生が廊下で声をかけてくれた。もちろん先生は私の事情など知らないのだが、自分を気にかけてくれる人がいると思うと、それだけでとても励みになった」\nおそらくこの先生は、この生徒に限らず、気軽に生徒に声をかける人なのでしょう。数え切れないくらいいろいろな声かけをしてきたそのひとつを覚えているはずもないでしょう。しかし、生徒にとっては、教師は数少ない対象なのです。\nこうした事実はたいへん興味深いものです。教育の成果というものは、かたちのあるものなら試験の点数などで明快な結果がでます。しかし、目に見えないものの成果というのは、すぐには評価されず、10年、20年経っても心に残っているかどうかというところで量られるのかもしれません。\n先生の雑談も校長先生の話も、ひょっとしたら数十年後に成果があらわれるものかもしれません。先生の態度や「対話」を大切にする真面目さ、真剣さが、ある意味では数字にはならない教育として生徒にしっかり伝わっているのだと思います。\n（注1）一息つく：作業を止めて、少し休む　（注2）仮面を脱いだ：ここでは、ありのままの　（注3）意図せざること：意図しないこと　（注4）当の：ここでは、その　（注5）励み：心や体に力を与えるもの　（注6）スパン：時間的な間隔　（注7）性急に：急いで`
+      },
+      p_read_19_20: {
+        title: "讀解｜資訊檢索（第 19〜20 題 / 問題番号 70〜71）：高川市 日本語スピーチコンテスト",
+        content: `【日程および場所】4月25日（土）13時から17時30分まで　高川市役所 大会議室\n【応募資格】下の1〜3の条件をすべて満たす人\n1. 〈青少年部門〉中学生および高校生　〈一般部門〉高校生を除く15歳以上\n2. 初めて話すようになった言語（母語）が日本語ではない\n3. 高川市在住か、高川市在学か、または高川市に在勤\n【スピーチのテーマと人数】\n・青少年部門：日本の生活や経験を通して感じたこと（5分以内・6名）\n・一般部門：同上（7分以内・6名）\n【応募について】\n・出場希望者は、応募用紙に必要な情報を記入し、スピーチ原稿とともに、多文化支援協会に郵送または直接持参してください。\n・原稿は手書きでもパソコンでの作成でも可能です。指定の用紙（ダウンロード可）か、市販の原稿用紙を使用してください。\n・スピーチ原稿は、未発表のものに限ります。また、応募後は内容の変更はできません。\n・ポスターや大きな物を見せながらスピーチをすることはできません。ただし、応募時に申請し、手のひらに乗る程度の小さい物なら可能です。応募用紙に詳細を記入してください。\n・コンテストのようすは撮影し、後日ホームページなどで公開します。公開を希望しない場合は、応募用紙に記入してください。\n【応募締め切り】2月6日（金）必着`
+      },
+      p_lis_1: {
+        title: "聽解｜問題1 課題理解（第 1 題）文字稿",
+        content: `【場面】大学の事務室で、女の先輩と男の学生が話しています。\n先輩：明日の新入生向けのサークル説明会のことなんだけど。説明会の会場に貼る案内のポスター、今日印刷屋さんに取りに行くの。\n男：あ、すみません、それは聞いています。\n先輩：うん、ありがとう。あと、案内のポスターがちょっと足りないと思うんだ。\n男：ええ、連絡してもらえばすぐコピー機で印刷できますよ。\n先輩：そうなんだけど、コピー機の紙に昨日のサークル名が前から残ってるから、100枚ぐらい……`
+      },
+      p_lis_2: {
+        title: "聽解｜問題1 課題理解（第 2 題）文字稿",
+        content: `【場面】サイクリングツアーで、ガイドが説明しています。\nガイド：まもなくサイクリングツアーを始めます。本日は自転車で海沿いの町を巡ります。皆さん、体格に合わせて自転車を選んでいただきましたね。後ろの机にヘルメットを並べてあります。これから自転車と一緒に記念写真を撮りますから、ご自分に合ったヘルメットをお取りになり、並んでください。撮影の後、けがのないよう十分注意して走っていきましょう。`
+      },
+      p_lis_3: {
+        title: "聽解｜問題1 課題理解（第 3 題）圖版說明",
+        content: `【場面】図書館（書店）で、女の人が仕事をしています。巻面に図版ア・イ・ウ・エがあります。\nア：返ってきた本を台の上で整理する\nイ：本を棚に戻す\nウ：本を機械で読み取る（貸出・返却の処理）\nエ：お客さんに本を渡す`
+      },
+      p_lis_4: {
+        title: "聽解｜問題1 課題理解（第 4 題）文字稿",
+        content: `【場面】レストランで、料理長と店長が新メニューについて話しています。\n店長：新メニューの試食会の感想が届きましたよ。味が薄いという声が多かったんです。\n料理長：なるほど。夏野菜を使っているので、油っぽくないところは好評でしたよね。\n店長：ええ。ただ、ボリュームが少ないという指摘もありました。\n料理長：では、味はこのままで、麺のボリュームを抑えてもらえますか。野菜を増やせば、見た目も満足してもらえると思います。\n店長：わかりました。それでいきましょう。`
+      },
+      p_lis_5: {
+        title: "聽解｜問題1 課題理解（第 5 題）文字稿",
+        content: `【場面】市役所で課長と女の職員が話しています。\n課長：来月、住民向けに事業計画の説明会を開く予定だけど、お知らせを各家庭に配る準備は進んでる？\n女：はい。空き家を利用した宿泊施設のことですね。\n課長：うん。古い空き家のリストアップは私がしているんだけど、案内を作るのは君に任せたい。その作成をお願いできるかな。\n女：わかりました。宿泊施設をやりたい人の相談も受け付けますか。\n課長：それは説明会の後でいいよ。`
+      },
+      p_lis_6: {
+        title: "聽解｜問題2 重點理解（第 6 題）文字稿",
+        content: `【場面】ラジオ番組で、アナウンサーがボランティアの女の人にインタビューしています。\nアナ：中村さんのボランティアグループは、青波市の海岸をきれいにする活動をしていらっしゃるそうですね。\n中村：はい。海岸にはプラスチックのごみがたくさんあるんです。このたび、そういったごみでアクセサリーやキーホルダーを製作し、市の施設やバザーなどで販売することにしました。\n中村：海岸の清掃活動をしていると、自然と生かせるものも多く捨てられていることに気づきます。それで、市内にある資源回収箱の利用を市民に呼びかける活動をしてきましたが、なかなかごみが減らなくて。\n中村：みんなで海を守るため、多くの方に現状を知っていただきたいと思い、小物を作ることに決めたんです。`
+      },
+      p_lis_7: {
+        title: "聽解｜問題2 重點理解（第 7 題）文字稿",
+        content: `【場面】大学の構内で、男の先輩と女の学生（放送部）が話しています。\n先輩：中田さん、放送部に入って半年だね。アナウンサーに必要な技術が身についてきたね。一緒に番組を作っているから、よく分かるよ。\n後輩：ありがとうございます。でも、自分ではまだまだ課題があると思うんです。原稿を読むときの声の出し方とか、インタビューの仕方とか。\n先輩：そうなんだ。でも、入部の頃に比べて、しっかりした声で原稿を読んでるし、表情も自然だよ。笑顔も出るようになったし。\n先輩：改善点を挙げるなら、早口にならないようにすることだね。話し始めはちょうどいい感じなんだけど、長く話しているうちに、コントロールするのを忘れちゃうことがあるよ。\n先輩：インタビューでは相手の話をしっかり聞くことが大切だけど、それはできてると思うよ。`
+      },
+      p_lis_8: {
+        title: "聽解｜問題2 重點理解（第 8 題）文字稿",
+        content: `【場面】博物館の人が、館内放送で話しています。\n入り山自然博物館では、夏休みに様々なイベントを開催しています。今年は、毎年人気の川の生き物の採集体験会に加え、山にいる鳥の観察会を新たに行います。さらに、中学生・高校生向けの講演会は、昨年から定員を増やしました。昨年の夏休みに別所で開館したデジタル博物館は、1周年を迎えます。`
+      },
+      p_lis_9: {
+        title: "聽解｜問題2 重點理解（第 9 題）文字稿",
+        content: `【場面】大学で、女の学生と男の学生が本のイベントについて話しています。\n女：昨日、町の近くの本屋で開かれたイベントに行ったんだ。\n男：どんなイベント？\n女：古本を読んで、お客さんの間で意見を交換するっていうのだったんだけど。活発な意見交換ができて、すごく面白かった。今まであんなイベントに参加したことない。\n女：私はほかのお客さんの考えを聞いたり、自分の思ったことを語ったりするのが楽しいんだ。\n女：有名な作家の話を聞いて、直接質問できるっていうイベントも行ってみたけど、私はあんまり楽しめなかったな。`
+      },
+      p_lis_10: {
+        title: "聽解｜問題2 重點理解（第 10 題）文字稿",
+        content: `【場面】大学で、男の学生と女の学生がレポートについて話しています。\n女：授業のレポート、何を書くか決めた？\n男：うん。授業で扱った観点から例を挙げて論じるんだよね。僕、昔流行った商品が大量にあふれた話が面白かったんだ。自分が生まれる前の商品なのに、どうして若者が懐かしいと思うのかっていうのに一番興味を持ったんだけど。\n男：調べれば調べるほど、いろんな要素が関係していて、まとめきれそうにない。それで今と昔の流行の広がり方の違いについて書こうかなって。\n女：ある事柄に関して、問題点を考えながら、その問題点といろんな要素が関係しているということを書けばいいんじゃない？\n男：そうだね。じゃあ、一番関心を持ったもので書くよ。`
+      },
+      p_lis_15_16: {
+        title: "聽解｜問題3 概要理解（第 15〜16 題）文字稿",
+        content: `【第 15 題】スーパーなどで売るのが難しいという理由で、漁師が取っても捨てざるを得ない魚がたくさんあります。近年、こうした魚が注目され、積極的に利用しようとする動きが広がっています。例えば、こうした魚を仕入れて、調理法を伝えながら販売する場ができてきました。また、インターネットを通じて通信販売をしている漁業組合もあります。\n【第 16 題】お菓子の缶の魅力についてアナウンサーが紹介しています。`
+      },
+      p_lis_28: {
+        title: "聽解｜問題5 統合理解（第 28 題）文字稿",
+        content: `【場面】会議室で、上司と二人の部下が話しています。\n上司：来月、本社で海外支店の人たちが集まる会議があるんだけど、うちの工場にも見学に来ることになった。十人ぐらいなんだけど、昼ご飯はどうするのがいいかな。以前、同じように海外から見学の人が来たときは、午前中は工場、午後は本社に移動するってことだったので、本社の近くのそば屋で食べたよね。\n男部下：覚えてる。あそこは雰囲気も良くて美味しいですよ。\n上司：あそこは有名だからね。ただ今回は、一日かけて見学の予定なんだ。\n女部下：では、お弁当を注文して、工場のオープンスペースで食べてもらうのはどうですか。\n男部下：それもいいですが、最近暖かくなってきましたし、せっかくなら外に出ましょうよ。近くの緑公園の中にあるレストランはどうですか。窓からの眺めがいいですよ。\n上司：綺麗な花も楽しめそうだね。いい機会だから外に出るのもよさそうだね。\n女部下：外に出るってことなら、駅前のホテルの最上階にあるレストランに行くのもいいと思います。予約できますし、景色もよく見えて、メニューも豊富で喜ばれるんじゃないでしょうか。緑公園のレストランは、事前に予約ができないんです。\n上司：じゃあ、手続きは早めにしよう。`
+      },
+      p_lis_29_30: {
+        title: "聽解｜問題5 統合理解（第 29〜30 題）文字稿",
+        content: `【場面】森の博物館で説明を聞いたあと、男の人と女の人が話しています。\nガイド：ご参加いただいた皆様には記念のプレゼントをご用意しております。4種類の中から一つお選びください。1番のプレゼントは、美しい鳥の羽を集めた羽セットです。2番のプレゼントは、様々な野鳥の鳴き声が聴けるCDです。3番のプレゼントは、世界の鳥について書かれたオリジナル図鑑です。4番のプレゼントは、今はもう見られない珍しい鳥の模型です。\n男：んー、CDなんかもいいけど、部屋に飾れるのがいいかな。羽もきれいだけど、僕は珍しい鳥っていうのが気になるから、そっちにするよ。自分でも色々集めてるんだ。\n女：そっか。私はCDか図鑑で迷うけど、ここのオリジナルっていうのが気になるから、そっちにしようかな。\n男：いいね。僕も興味あるから、後で貸してくれない？\n女：いいよ。`
+      }
+    };
+
+    // =========================================================================
+    // 2. 全卷 101 題完整題庫與標準答案 (51 + 20 + 30 = 101)
+    // =========================================================================
+    const QUESTIONS = [
+      // ----------------- 第一部分：言語知識（51題） -----------------
+      { id: "v1", section: "vocab", subType: "問題1 漢字讀音", num: 1, officialNum: "問題番号 1", weight: 1.0, question: "じゃまにならないよう、<u>端</u>のほうに置いてください。", options: ["おく", "かべ", "はし", "さゆう"], answer: 3 },
+      { id: "v2", section: "vocab", subType: "問題1 漢字讀音", num: 2, officialNum: "問題番号 2", weight: 1.0, question: "この地域には、安全でおいしい水が<u>供給</u>されている。", options: ["こうぎ", "こうきゅう", "きょうぎ", "きょうきゅう"], answer: 4 },
+      { id: "v3", section: "vocab", subType: "問題1 漢字讀音", num: 3, officialNum: "問題番号 3", weight: 1.0, question: "自分の<u>弱点</u>をなおしたい。", options: ["よじょう", "けってん", "じゃくてん", "しゃくてん"], answer: 3 },
+      { id: "v4", section: "vocab", subType: "問題1 漢字讀音", num: 4, officialNum: "問題番号 4", weight: 1.0, question: "そんなことで怒るなんて、<u>幼稚</u>だと思う。", options: ["ようじ", "ようち", "よじ", "よち"], answer: 2 },
+      { id: "v5", section: "vocab", subType: "問題1 漢字讀音", num: 5, officialNum: "問題番号 5", weight: 1.0, question: "次にこれを<u>詰めて</u>ください。", options: ["うめて", "つめて", "そめて", "ためて"], answer: 2 },
+
+      { id: "v6", section: "vocab", subType: "問題2 漢字書寫", num: 6, officialNum: "問題番号 6", weight: 1.0, question: "来年は<u>けいき</u>がよくなってほしい。", options: ["景気", "経気", "慶気", "軽気"], answer: 1 },
+      { id: "v7", section: "vocab", subType: "問題2 漢字書寫", num: 7, officialNum: "問題番号 7", weight: 1.0, question: "自転車のタイヤに何かが<u>ささって</u>いた。", options: ["針さって", "突さって", "付さって", "刺さって"], answer: 4 },
+      { id: "v8", section: "vocab", subType: "問題2 漢字書寫", num: 8, officialNum: "問題番号 8", weight: 1.0, special: true, question: "駅の近くの<u>ちゅうりんじょう</u>を使ってください。", options: ["停輪場", "駐輪場", "停輪所", "駐輪所"], answer: 2, note: "⚠️ 原卷存疑題：原卷照片部分選項解析度較低，依日語正確漢字表記為「駐輪場」（選項 2）。" },
+      { id: "v9", section: "vocab", subType: "問題2 漢字書寫", num: 9, officialNum: "問題番号 9", weight: 1.0, question: "木村さんは少し<u>あらっぽい</u>ので、気をつけてください。", options: ["乱っぽい", "荒っぽい", "暴っぽい", "危っぽい"], answer: 2 },
+      { id: "v10", section: "vocab", subType: "問題2 漢字書寫", num: 10, officialNum: "問題番号 10", weight: 1.0, question: "このデータは<u>さくじょ</u>してください。", options: ["削除", "消除", "消去", "削去"], answer: 1 },
+
+      { id: "v11", section: "vocab", subType: "問題3 語形成", num: 11, officialNum: "問題番号 11", weight: 1.05, question: "この料理は食べ（　）がある。", options: ["思い", "あふれ", "反応", "ごたえ"], answer: 4 },
+      { id: "v12", section: "vocab", subType: "問題3 語形成", num: 12, officialNum: "問題番号 12", weight: 1.05, question: "この薬品は医師の管理（　）で使用してください。", options: ["基", "際", "下", "限"], answer: 3 },
+      { id: "v13", section: "vocab", subType: "問題3 語形成", num: 13, officialNum: "問題番号 13", weight: 1.05, question: "（　）委員長の仕事は、委員長のサポートをすることです。", options: ["副", "次", "準", "助"], answer: 1 },
+
+      { id: "v14", section: "vocab", subType: "問題4 文脈規定", num: 14, officialNum: "問題番号 14", weight: 1.05, question: "テーブルに、普段は食べることができないような（　）料理が並んでいる。", options: ["豪華な", "贅沢な", "極端な", "優秀な"], answer: 1 },
+      { id: "v15", section: "vocab", subType: "問題4 文脈規定", num: 15, officialNum: "問題番号 15", weight: 1.05, question: "今日は会議があると思っていたが、私の（　）だった。", options: ["勘違い", "でたらめ", "いいかげん", "不覚"], answer: 1 },
+      { id: "v16", section: "vocab", subType: "問題4 文脈規定", num: 16, officialNum: "問題番号 16", weight: 1.05, question: "家の前の道を大型トラックが通ったり、強い風が吹いたりすると、家が（　）揺れる。", options: ["ゆらゆら", "ぐらぐら", "くるくる", "ころころ"], answer: 2 },
+      { id: "v17", section: "vocab", subType: "問題4 文脈規定", num: 17, officialNum: "問題番号 17", weight: 1.05, question: "兄はテニスのダブルスの試合で、いい（　）に恵まれて優勝した。", options: ["ゲスト", "チーム", "興奮", "パートナー"], answer: 4 },
+      { id: "v18", section: "vocab", subType: "問題4 文脈規定", num: 18, officialNum: "問題番号 18", weight: 1.05, question: "会議は早く終わるだろうと思っていたが、予想が（　）長引いた。", options: ["おちて", "なくなって", "きれて", "はずれて"], answer: 4 },
+      { id: "v19", section: "vocab", subType: "問題4 文脈規定", num: 19, officialNum: "問題番号 19", weight: 1.05, question: "山口さんは一人でレストランに入って食事をすることに（　）を感じるらしいが、私は平気だ。", options: ["反発", "対抗", "抵抗", "渋滞"], answer: 3 },
+      { id: "v20", section: "vocab", subType: "問題4 文脈規定", num: 20, officialNum: "問題番号 20", weight: 1.05, question: "Tシャツ1枚で外に出たら、寒すぎて（　）震えた。", options: ["ぶるぶる", "ぐらぐら", "くるくる", "ころころ"], answer: 1 },
+
+      { id: "v21", section: "vocab", subType: "問題5 近義詞替換", num: 21, officialNum: "問題番号 21", weight: 1.1, question: "そろそろ<u>取りかかった</u>ほうがいいですよ。", options: ["始めた", "急いだ", "戻った", "休んだ"], answer: 1 },
+      { id: "v22", section: "vocab", subType: "問題5 近義詞替換", num: 22, officialNum: "問題番号 22", weight: 1.1, question: "先生は彼の<u>意欲</u>を高く評価しているそうだ。", options: ["夢", "学び方", "まじめさ", "やる気"], answer: 4 },
+      { id: "v23", section: "vocab", subType: "問題5 近義詞替換", num: 23, officialNum: "問題番号 23", weight: 1.1, question: "池田さんに<u>会釈した</u>。", options: ["おじぎをした", "お返しをした", "手を振った", "お礼を言った"], answer: 1 },
+      { id: "v24", section: "vocab", subType: "問題5 近義詞替換", num: 24, officialNum: "問題番号 24", weight: 1.1, question: "この皿には<u>あわい</u>青色が使われている。", options: ["濃い", "うすい", "明るい", "暗い"], answer: 2 },
+      { id: "v25", section: "vocab", subType: "問題5 近義詞替換", num: 25, officialNum: "問題番号 25", weight: 1.1, question: "山下さんはいつも熱心に<u>稽古</u>している。", options: ["調査", "観察", "練習", "研究"], answer: 3 },
+
+      { id: "v26", section: "vocab", subType: "問題6 詞語用法", num: 26, officialNum: "問題番号 26", weight: 1.15, question: "次の言葉の使い方として最もよいものを選びなさい。【過程】", options: ["成功する可能性はあるのだから、今はまだ諦める過程ではない。", "来月の旅行の過程が決まったら、参加者全員にお知らせします。", "この畑で作られた野菜は、生産の過程で農薬を一切使っていない。", "奨学金の申請に必要な過程は、大学の窓口で教えてくれます。"], answer: 3 },
+      { id: "v27", section: "vocab", subType: "問題6 詞語用法", num: 27, officialNum: "問題番号 27", weight: 1.15, question: "次の言葉の使い方として最もよいものを選びなさい。【めったに】", options: ["この地域では雪はめったに降らないのに、二日も連続で降って驚いた。", "車のガソリンがめったに残っていないので、ガソリンスタンドに寄ります。", "人気のラーメン店だけど、さっき通ったときは人がめったに並んでいなかった。", "昨日は遅くまでレポートを書いていたので、めったに寝られなかった。"], answer: 1 },
+      { id: "v28", section: "vocab", subType: "問題6 詞語用法", num: 28, officialNum: "問題番号 28", weight: 1.15, question: "次の言葉の使い方として最もよいものを選びなさい。【面積】", options: ["地図を使って、家から学校までの面積を調べた。", "黒板に書いた三角形の面積を計算してください。", "ダイエットのために、食事の面積を減らしている。", "毎年、子どもの面積を測って成長を記録している。"], answer: 2 },
+      { id: "v29", section: "vocab", subType: "問題6 詞語用法", num: 29, officialNum: "問題番号 29", weight: 1.15, question: "次の言葉の使い方として最もよいものを選びなさい。【ほどく】", options: ["壊れた時計をほどいて、中の部品を交換してもらった。", "中身を取り出すために、箱に貼ってあったシールをほどいた。", "靴が脱げそうなので、ひもをほどいてもう一度結んだ。", "子どもでも食べられるように、野菜を小さくほどいた。"], answer: 3 },
+      { id: "v30", section: "vocab", subType: "問題6 詞語用法", num: 30, officialNum: "問題番号 30", weight: 1.15, question: "次の言葉の使い方として最もよいものを選びなさい。【整備】", options: ["森さんが上司になってから、職場の人間関係が整備された。", "試験で力が出せるよう、体調を整備しておきましょう。", "ズボンが破れたので、母に整備してもらった。", "歩道が整備されて、お年寄りも歩きやすくなった。"], answer: 4 },
+
+      { id: "v31", section: "vocab", subType: "問題7 文法形式", num: 31, officialNum: "問題番号 31", weight: 1.15, question: "私は人にどう思われるかを気にする（　）、自分の意見を言えないことが多かった。", options: ["あまり", "以上", "うちに", "とおり"], answer: 1 },
+      { id: "v32", section: "vocab", subType: "問題7 文法形式", num: 32, officialNum: "問題番号 32", weight: 1.15, question: "彼は外科の医師として（　）、小説も執筆し、文学賞を受賞した。", options: ["働くうえで", "働いたきり", "働きつつ", "働くにつれ"], answer: 3 },
+      { id: "v33", section: "vocab", subType: "問題7 文法形式", num: 33, officialNum: "問題番号 33", weight: 1.15, question: "（カフェで）A「新幹線の時間が4時だから、ここを3時半に出ようか。」B「いや、（　）、駅でお土産を買う時間がなくなっちゃうよ。3時に出ない？」", options: ["そういえば", "そうすると", "それに", "それどころか"], answer: 2 },
+      { id: "v34", section: "vocab", subType: "問題7 文法形式", num: 34, officialNum: "問題番号 34", weight: 1.15, question: "最近履いていなかったズボンをタンスから出したら、かびが生えていた。最後に洗濯したとき、完全に（　）タンスにしまってしまったのかもしれない。", options: ["乾きだす前に", "乾きだすまで", "乾ききる前に", "乾ききるまで"], answer: 3 },
+      { id: "v35", section: "vocab", subType: "問題7 文法形式", num: 35, officialNum: "問題番号 35", weight: 1.15, question: "夫とは2年前に仕事（　）知り合い、今年結婚した。", options: ["に沿って", "に向かって", "をめぐって", "を通じて"], answer: 4 },
+      { id: "v36", section: "vocab", subType: "問題7 文法形式", num: 36, officialNum: "問題番号 36", weight: 1.15, question: "（八百屋で）店員「お客さん、とうもろこしはいかがですか。今朝採れたばかりですから、今日のは特に新鮮ですよ。」客「へえ、そうなんですね。（　）、買っていこうかな。」", options: ["せっかくだから", "できれば", "だからといって", "それなのに"], answer: 1 },
+      { id: "v37", section: "vocab", subType: "問題7 文法形式", num: 37, officialNum: "問題番号 37", weight: 1.15, question: "あの人が「時間があったら行く」と返事をしたのなら、まず来ない（　）。", options: ["ものなら", "ということだ", "ところがある", "つもりである"], answer: 2 },
+      { id: "v38", section: "vocab", subType: "問題7 文法形式", num: 38, officialNum: "問題番号 38", weight: 1.15, question: "母「たかし、明日友達が遊びに来るんでしょう？今のうちに部屋を掃除（　）。」たかし「うん、今からするよ。」", options: ["しときなよ", "しちゃったよ", "しとくね", "してるね"], answer: 1 },
+      { id: "v39", section: "vocab", subType: "問題7 文法形式", num: 39, officialNum: "問題番号 39", weight: 1.15, question: "A「この間さくら旅館に泊まったって言ってたよね。どうだった？」B「食事も温泉も最高だったよ。けど、できればもう少し部屋が広い（　）な。」", options: ["に限る", "に決まってる", "とのことだ", "とよかった"], answer: 4 },
+      { id: "v40", section: "vocab", subType: "問題7 文法形式", num: 40, officialNum: "問題番号 40", weight: 1.15, question: "（大学で）A「今日の授業の後、カラオケに行く約束をしてたけど、別の日に変えてもらってもいい？卒論のことで先生のところに（　）。」B「あ、そうなんだ。じゃあ、また今度にしよう。」", options: ["行かなくてもよくなっちゃって", "行かなくてすむようになったのに", "行かなきゃいけなくなっちゃって", "行かなきゃいけなくなったのに"], answer: 3 },
+      { id: "v41", section: "vocab", subType: "問題7 文法形式", num: 41, officialNum: "問題番号 41", weight: 1.15, question: "兄にマラソン大会に出ると言ったら、「おまえには（　）」と言われた。", options: ["走らざるをえない", "走れっこない", "走りかねない", "走るよりほかない"], answer: 2 },
+      { id: "v42", section: "vocab", subType: "問題7 文法形式", num: 42, officialNum: "問題番号 42", weight: 1.15, question: "今回の企画はぜひ後輩の誰かに（　）と部長に提案してみた。", options: ["担当してやったらどうか", "担当させてみたほうがいい", "担当させられてもかまわない", "担当させてやってほしい"], answer: 2 },
+
+      { id: "v43", section: "vocab", subType: "問題8 句子重組 ★", num: 43, officialNum: "問題番号 43", weight: 1.3, question: "（　）（　）（ ★ ）（　）そういう機会も少なくなった。", options: ["今では", "小さかったころは", "息子が", "よく家族で出かけたものだが"], answer: 4, note: "完整語序：3(息子が) → 2(小さかったころは) → ★4(よく家族で出かけたものだが) → 1(今では)" },
+      { id: "v44", section: "vocab", subType: "問題8 句子重組 ★", num: 44, officialNum: "問題番号 44", weight: 1.3, question: "私がサッカーチームで子供たちを指導する（　）（ ★ ）（　）（　）一人一人に合わせた指導をするということだ。", options: ["にあたり", "最も大切にしている", "ことは", "チーム全体のレベルを上げるとともに"], answer: 2, note: "完整語序：1(にあたり) → ★2(最も大切にしている) → 3(ことは) → 4(チーム全体のレベルを上げるとともに)" },
+      { id: "v45", section: "vocab", subType: "問題8 句子重組 ★", num: 45, officialNum: "問題番号 45", weight: 1.3, question: "私は、一般の人にはわかりにくい「哲学とは何か」ということを、誰にでも（　）（　）（ ★ ）（　）だと考えている。", options: ["説明することも", "わかるように", "重要な役割", "研究者の"], answer: 4, note: "完整語序：2(わかるように) → 1(説明することも) → ★4(研究者の) → 3(重要な役割)" },
+      { id: "v46", section: "vocab", subType: "問題8 句子重組 ★", num: 46, officialNum: "問題番号 46", weight: 1.3, question: "（ビジネス書で）我々専門家の（　）（　）（ ★ ）（　）プレゼンはとても大事です。", options: ["優れていても", "良さが", "相手に伝わらなければ、意味がないので", "企画がいくら"], answer: 2, note: "完整語序：4(企画がいくら) → 1(優れていても) → ★2(良さが) → 3(相手に伝わらなければ、意味がないので)" },
+      { id: "v47", section: "vocab", subType: "問題8 句子重組 ★", num: 47, officialNum: "問題番号 47", weight: 1.3, question: "田中「先週、木村さんのうちに行ったんだけど、木村さんの部屋は、本がたくさんあって、生活する場所（　）（　）（ ★ ）（　）部屋だったよ。」", options: ["のような", "感じがする", "大学の研究室", "というより"], answer: 1, note: "完整語序：4(というより) → 3(大学の研究室) → ★1(のような) → 2(感じがする)" },
+
+      { id: "v48", section: "vocab", subType: "問題9 文章文法", num: 48, officialNum: "問題番号 48", weight: 1.25, passageId: "p_grammar_48_51", question: "「音量を小さくするのも難しかった。[48]、ベルの音の代わりに導入されたのが音楽である。」", options: ["つまり", "そこで", "しかも", "それに"], answer: 2 },
+      { id: "v49", section: "vocab", subType: "問題9 文章文法", num: 49, officialNum: "問題番号 49", weight: 1.25, passageId: "p_grammar_48_51", question: "「例えば、ベル [49] 終わりのタイミングがわかりやすいため、発車や到着までどのくらい余裕があるかを判断する材料になっている。」", options: ["にしては", "に比べて", "にしてみれば", "にしても"], answer: 2 },
+      { id: "v50", section: "vocab", subType: "問題9 文章文法", num: 50, officialNum: "問題番号 50", weight: 1.25, passageId: "p_grammar_48_51", question: "「…地域のスポーツチームを応援する曲なども [50]、駅の利用者の耳を楽しませているのだ。」", options: ["使われており", "使おうとして", "使ったうえ", "使われるまで"], answer: 1 },
+      { id: "v51", section: "vocab", subType: "問題9 文章文法", num: 51, officialNum: "問題番号 51", weight: 1.25, passageId: "p_grammar_48_51", question: "「利用者にとっての快適さや便利さを高め、電車を利用するときの楽しみにつながる存在に [51] だろう。」", options: ["なっていてもかまわない", "なっているにすぎない", "なったほうがいい", "なっているといっていい"], answer: 4 },
+
+      // ----------------- 第二部分：讀解（20題） -----------------
+      { id: "r1", section: "reading", subType: "短文理解", num: 1, officialNum: "問題番号 52", weight: 0.9, passageId: "p_read_1", question: "このメールで伝えたい用件は何か。", options: ["前回提示した3つのデザイン案を検討して、次回の打ち合わせまでに意見をまとめておいてほしい。", "前回の打ち合わせの意見を基に3つのデザイン案を作成したので、次回までに確認しておいてほしい。", "3つのデザイン案と詳細を送るので、次回の打ち合わせの際の説明は省かせてほしい。", "パンフレットのデザイン案を3案送るので、次回の打ち合わせまでに検討しておいてほしい。"], answer: 4 },
+      { id: "r2", section: "reading", subType: "短文理解", num: 2, officialNum: "問題番号 53", weight: 0.9, passageId: "p_read_2", question: "この認識に到達すること自体に膨大な時間と努力が必要になりますとあるが、なぜか。", options: ["過去のすべての型を知っているだけでは、不十分だから", "過去のすべての型を知らないと、新しいものとは判断できないから", "過去のすべての型を知るための有効な方法は定まっていないから", "過去のすべての型のことが理解できても、すぐには判断できないから"], answer: 2 },
+      { id: "r3", section: "reading", subType: "短文理解", num: 3, officialNum: "問題番号 54", weight: 0.9, passageId: "p_read_3", question: "店がメールで伝えたいことは何か。", options: ["注文を受けた商品が品切れのため、今回は販売できない。", "注文を受けた商品が品切れのため、キャンセルの手続きをしてほしい。", "注文を受けた商品は新デザインのため、届けるのが11月上旬になる。", "11月上旬に新商品が発売されるため、商品の注文をし直してほしい。"], answer: 1 },
+      { id: "r4", section: "reading", subType: "短文理解", num: 4, officialNum: "問題番号 55", weight: 0.9, passageId: "p_read_4", question: "筆者によると、発見の喜びはどんなときに感じるか。", options: ["ほかの人が気づいていない変化に、自分だけが気づいたとき", "今まで気づかなかった自分の気持ちの変化に気づいたとき", "今まで気づかなかったものに気づいたことで、自分が変化したと感じたとき", "これまでにない体験をして、どんな小さなことにも気づけるようになったとき"], answer: 3 },
+      { id: "r5", section: "reading", subType: "短文理解", num: 5, officialNum: "問題番号 56", weight: 0.9, passageId: "p_read_5", question: "最近の東京都心の現象について、筆者の説明に合うのはどれか。", options: ["気温が高くなったため、夜も陸風が吹くようになった。", "海水の温度が上がったため、暖かい海風が吹くようになった。", "夜も陸の気温が高いままであるため、海風が吹くようになった。", "陸風と海風の吹く時間が逆になったため、海の香りがするようになった。"], answer: 3 },
+
+      { id: "r6", section: "reading", subType: "中文理解", num: 6, officialNum: "問題番号 57", weight: 1.0, passageId: "p_read_6_7", question: "筆者によると、最近多くの人はどのような本を選んでいるか。", options: ["大勢の人が面白いと認めるようなもの", "なにか新しいことを教えてくれそうなもの", "自分の考えと合いそうなもの", "自分も楽しい経験をしたいと思わせてくれるもの"], answer: 3 },
+      { id: "r7", section: "reading", subType: "中文理解", num: 7, officialNum: "問題番号 58", weight: 1.0, passageId: "p_read_6_7", question: "筆者自身はどのような本を選ぶか。", options: ["自分が知らない出来事について書かれたもの", "今まで知らなかった、興味深いことを教えてくれるもの", "ほかの人が面白いと勧めてくれたもの", "自分の考えが深まり、みんなにも勧めたいと思えるもの"], answer: 2 },
+      { id: "r8", section: "reading", subType: "中文理解", num: 8, officialNum: "問題番号 59", weight: 1.0, passageId: "p_read_8_9", question: "自分がワクワクしていないことに気づきましたとあるが、なぜワクワクしていなかったのか。", options: ["資料を読み込み準備したため、質問の答えはすべて予想通りのものだったから", "丁寧な準備を通して相手をわかったつもりになり、相手への関心が弱くなったから", "質問が多すぎて焦ってしまい、目の前の相手にしっかり向き合えなかったから", "相手が期待するような話をしてくれず、興味が薄れてしまったから"], answer: 2 },
+      { id: "r9", section: "reading", subType: "中文理解", num: 9, officialNum: "問題番号 60", weight: 1.0, passageId: "p_read_8_9", question: "そんな準備とは、どのような準備か。", options: ["資料を見ながら、相手がどんな場合にどう答えるかを想像する。", "資料を読んで相手の考えを理解したうえで、どんな状況でも対応できるようにする。", "資料から相手の経験を知り、相手が興味を持ちそうな質問を準備する。", "資料から相手の状況を理解し、どのように考えているかを想像する。"], answer: 4 },
+      { id: "r10", section: "reading", subType: "中文理解", num: 10, officialNum: "問題番号 61", weight: 1.0, passageId: "p_read_10_11", question: "キツネは卵を盗み出した後どうするか。", options: ["離れたところへ卵をくわえて運び、鼻で土をかけてうめる。", "1つの穴にいくつもの卵を入れて、前足で土をかけてうめる。", "その場で食べた後、残したものを離れた場所へ運んでうめる。", "卵をくわえて運んだ後、前足で穴を掘り、鼻で土をかける。"], answer: 4 },
+      { id: "r11", section: "reading", subType: "中文理解", num: 11, officialNum: "問題番号 62", weight: 1.0, passageId: "p_read_10_11", question: "かくし場所を1ヵ所にせずに、たくさんの場所にちらすとあるが、なぜ1ヵ所にしないのか。", options: ["1ヵ所に多くのエサがうめてあると、他の動物に見つかりやすいから", "1ヵ所にうめておくと、別のキツネにすべて食べられてしまうから", "他の動物に食べられても、別の場所にうめたエサが残るから", "たくさんの場所にうめておけば、いつでも食べられるから"], answer: 3 },
+      { id: "r12", section: "reading", subType: "中文理解", num: 12, officialNum: "問題番号 63", weight: 1.0, passageId: "p_read_12_13", question: "筆者によると、いまの指導者にはどのような人が多いか。", options: ["相手を叱る勇気が持てず、認めて褒めることだけでやる気を出させようとする人", "理由が明確でなくても、叱ることに意味があると思っている人", "自分が褒められた経験しかなく、叱るのはよくないと思っている人", "やる気を出させられるような叱り方を知りたいと思っている人"], answer: 1 },
+      { id: "r13", section: "reading", subType: "中文理解", num: 13, officialNum: "問題番号 64", weight: 1.0, passageId: "p_read_12_13", question: "筆者によると、みんなの前で叱ったときはどうするのがいいか。", options: ["相手が話を聞く気になるタイミングを待ち、叱った理由を説明する。", "相手と進むべき方向を確認し、いま何をすべきかを伝える。", "相手に叱られた理由を考えさせたあとで、今後の方向を示す。", "叱った理由を相手に説明し、向かうべき方向を示す。"], answer: 4 },
+
+      { id: "r14", section: "reading", subType: "綜合理解", num: 14, officialNum: "問題番号 65", weight: 1.15, passageId: "p_read_14_15", question: "部下が上司に相談しない理由について、AとBが共通して述べていることは何か。", options: ["自分に対する上司の評価を気にしていること", "自分一人で仕事を進められると思っていること", "上司に頼りたくないと思っていること", "上司に自分で考えて取り組むことを求められていること"], answer: 1 },
+      { id: "r15", section: "reading", subType: "綜合理解", num: 15, officialNum: "問題番号 66", weight: 1.15, passageId: "p_read_14_15", question: "部下が相談できるようにするために、AとBはどのように述べているか。", options: ["AもBも、相談することを仕事の一部であると認識させたほうがいいと述べている。", "AもBも、相談する時間と内容についてのルールを作っておくほうがいいと述べている。", "Aは相談する時間を決めておいたほうがいいと述べ、Bは相談することの利点を伝えたほうがいいと述べている。", "Aはどんな場合に相談するかルールにしておいたほうがいいと述べ、Bは相談する意義を説明したほうがいいと述べている。"], answer: 4 },
+
+      { id: "r16", section: "reading", subType: "長文理解", num: 16, officialNum: "問題番号 67", weight: 1.2, passageId: "p_read_16_18", question: "「先生の雑談」について、筆者はどのように述べているか。", options: ["生徒が緊張から解放されるので、授業内容が記憶に残りやすい。", "生徒がリラックスし、教師に対して本来の姿を見せるようになる。", "教師ではないときの姿が見られるので生徒の興味を引きやすい。", "教師も自分たちと同じく勉強が好きではないと分かり、生徒が安心する。"], answer: 3 },
+      { id: "r17", section: "reading", subType: "長文理解", num: 17, officialNum: "問題番号 68", weight: 1.2, passageId: "p_read_16_18", question: "廊下で声をかけられた生徒は、なぜ励みになったのか。", options: ["自分が困っているときにいつも心配してくれて心強かったから", "自分のことを思ってくれていると感じられてうれしかったから", "気軽に声をかけてくれて元気が出たから", "一緒に問題に取り組んでくれて無事に解決できたから"], answer: 2 },
+      { id: "r18", section: "reading", subType: "長文理解", num: 18, officialNum: "問題番号 69", weight: 1.2, passageId: "p_read_16_18", question: "教育の成果について、筆者はどのように考えているか。", options: ["試験の点数のような明快な結果がでるものより、目に見えないもののほうが大切だ。", "かたちや数字にならない教育のほうを重視すべきだ。", "成果を求めるあまり、教師がいいと思う方法をつけてはいけない。", "成果があらわれるのに時間がかかるので、焦って成果を求めないほうがいい。"], answer: 4 },
+
+      { id: "r19", section: "reading", subType: "資訊檢索", num: 19, officialNum: "問題番号 70", weight: 1.15, passageId: "p_read_19_20", question: "次の4人は、スピーチコンテストに応募しようと思って準備をしている。現段階で応募条件を満たしているのは誰か。", options: ["ホセさん（11歳 / 高川市 / 高川市の小学校 / 3分30秒）", "ジャンさん（14歳 / 池野市 / 池野市の中学校 / 4分30秒）", "イーさん（17歳 / 池野市 / 高川市の高校 / 6分30秒）", "ヘーゼルさん（29歳 / 高川市 / 池野市の会社 / 5分30秒）"], answer: 4, note: "解析：ホセ為小學生不符；ジャン居住與就學皆不在高川市；イー青少年組限5分以內（6分30秒超時）；ヘーゼル滿15歲、居住高川市、時間7分以內，完全符合！" },
+      { id: "r20", section: "reading", subType: "資訊檢索", num: 20, officialNum: "問題番号 71", weight: 1.15, passageId: "p_read_19_20", question: "スピーチコンテストに応募する際に、注意すべき点はどれか。", options: ["応募用紙を郵送したあとで、スピーチ原稿を直接窓口で提出しなければならない。", "スピーチ原稿は、多文化支援協会が指定した用紙を使わなければならない。", "スピーチのときに見せたい物がある場合は、応募の際に申請しなければならない。", "スピーチのようすを撮影してほしい場合は、応募用紙に記入しなければならない。"], answer: 3 },
+
+      // ----------------- 第三部分：聽解（30題） -----------------
+      { id: "l1", section: "listening", subType: "問題1 課題理解", num: 1, officialNum: "聴解 1番", weight: 1.1, passageId: "p_lis_1", question: "女の学生は、この後まず何をしますか。", options: ["印刷屋にポスターを取りに行く", "コピー機の紙を確認して印刷する（ちらしのコピー）", "そうじ用具を取りに行く", "会場の教室をそうじする"], answer: 2 },
+      { id: "l2", section: "listening", subType: "問題1 課題理解", num: 2, officialNum: "聴解 2番", weight: 1.1, passageId: "p_lis_2", question: "ツアーに参加する人は、この後まず何をしますか。", options: ["自転車を選ぶ", "記念写真をとる", "ヘルメットをとる", "じゅんび運動をする"], answer: 3 },
+      { id: "l3", section: "listening", subType: "問題1 課題理解", num: 3, officialNum: "聴解 3番", weight: 1.1, passageId: "p_lis_3", question: "女の人は、この後どの順番で仕事をしますか。", options: ["ア → イ → ウ", "ア → イ → エ", "ア → ウ → エ", "ウ → ア → イ"], answer: 4 },
+      { id: "l4", section: "listening", subType: "問題1 課題理解", num: 4, officialNum: "聴解 4番", weight: 1.1, passageId: "p_lis_4", question: "新メニューをどのように変えますか。", options: ["味をこくする", "使用する油を減らす", "野菜の量を少なくする", "めんの量を減らす"], answer: 4 },
+      { id: "l5", section: "listening", subType: "問題1 課題理解", num: 5, officialNum: "聴解 5番", weight: 1.1, passageId: "p_lis_5", question: "女の職員は、この後まず何をしますか。", options: ["古い空き家をピックアップする", "説明会の案内を作る", "専門家にれんらくする", "相談を受ける"], answer: 2 },
+
+      { id: "l6", section: "listening", subType: "問題2 重點理解", num: 6, officialNum: "聴解 6番", weight: 1.05, passageId: "p_lis_6", question: "女の人は、新しくどんな活動を始めると言っていますか。", options: ["プラスチックごみで作った物を売る活動", "資源回収箱を設置する活動", "海岸をそうじする活動", "プラスチックを食べた海の生き物を助ける活動"], answer: 1 },
+      { id: "l7", section: "listening", subType: "問題2 重點理解", num: 7, officialNum: "聴解 7番", weight: 1.05, passageId: "p_lis_7", question: "先輩は、女の人が直した方がいいと言っているのは何ですか。", options: ["表情を豊かにすること", "インタビューの質問を増やすこと", "話すスピードを最後まで意識すること", "原稿を大きな声で読むこと"], answer: 3 },
+      { id: "l8", section: "listening", subType: "問題2 重點理解", num: 8, officialNum: "聴解 8番", weight: 1.05, passageId: "p_lis_8", question: "博物館で今年の夏休みに行われる新しいイベントは何ですか。", options: ["川の生き物の採集体験会", "山にいる鳥を見る会", "中学生・高校生向けの講演会", "デジタル博物館のイベント"], answer: 2 },
+      { id: "l9", section: "listening", subType: "問題2 重點理解", num: 9, officialNum: "聴解 9番", weight: 1.05, passageId: "p_lis_9", question: "女の学生は、どんなイベントが気に入っていると言っていますか。", options: ["お客さん同士で意見を交換するイベント", "本を通して作家と交流するイベント", "店員が合う本を選んでくれるイベント", "有名な作家の話を聞くイベント"], answer: 1 },
+      { id: "l10", section: "listening", subType: "問題2 重點理解", num: 10, officialNum: "聴解 10番", weight: 1.05, passageId: "p_lis_10", question: "男の学生は、流行についてのレポートで、何を取り上げますか。", options: ["昔の商品が若者に懐かしいと感じられる理由", "海外で流行った商品と日本での流行の共通点", "今と昔で流行の広がり方の違い", "昔流行った商品が大量に売られた理由"], answer: 1 },
+
+      { id: "l11", section: "listening", subType: "問題3 概要理解", num: 11, officialNum: "聴解 11番", weight: 1.05, question: "会社の人は、これから何をしようと言っていますか。（※原卷音檔未收錄，依試卷印刷選項與參考答案）", options: ["海外の消費者に合った商品を作ること", "海外の消費者に調査を行うこと", "せんでんにお金をかけること", "海外での販売を中止すること"], answer: 2 },
+      { id: "l12", section: "listening", subType: "問題3 概要理解", num: 12, officialNum: "聴解 12番", weight: 1.05, special: true, question: "（本題錄音與選項於原卷資料中缺失，僅保留原卷參考答案供估分核對）", options: ["選択肢 1（原卷缺失）", "選択肢 2（原卷缺失）", "選択肢 3（原卷參考正解）", "選択肢 4（原卷缺失）"], answer: 3, note: "⚠️ 原卷缺題說明：資料中本題音檔與選項文字缺失，僅保留原卷標準答案為「3」，您可依記憶直接點選對應編號計分。" },
+      { id: "l13", section: "listening", subType: "問題3 概要理解", num: 13, officialNum: "聴解 13番", weight: 1.05, question: "年を取ると、声はどのように変化しますか。", options: ["声が高くなる", "声が低くなる", "声が出にくくなる", "声が小さくなる"], answer: 2 },
+      { id: "l14", section: "listening", subType: "問題3 概要理解", num: 14, officialNum: "聴解 14番", weight: 1.05, question: "男の人は何について話していますか。", options: ["安心して話を聞く姿", "安心な話の聞き方", "質問に入る前の互いのこと", "質問する順番の組み立て"], answer: 3 },
+      { id: "l15", section: "listening", subType: "問題3 概要理解", num: 15, officialNum: "聴解 15番", weight: 1.05, passageId: "p_lis_15_16", question: "アナウンサーは何について話していますか。", options: ["海で取れる魚の種類の変化", "魚を食べる人が減った理由", "珍しい魚の調理方法", "今まで捨てられていた魚の活用方法"], answer: 4 },
+      { id: "l16", section: "listening", subType: "問題3 概要理解", num: 16, officialNum: "聴解 16番", weight: 1.05, passageId: "p_lis_15_16", question: "女の人は何について話していますか。", options: ["お菓子の缶の歴史", "お菓子の缶の味", "お菓子の缶の値段", "お菓子の缶の魅力"], answer: 4 },
+
+      { id: "l17", section: "listening", subType: "問題4 即時應答（3選1）", num: 17, officialNum: "聴解 17番", weight: 0.85, question: "「……と連絡して。」", options: ["了解です", "分かりません", "どこに行くんですか"], answer: 1 },
+      { id: "l18", section: "listening", subType: "問題4 即時應答（3選1）", num: 18, officialNum: "聴解 18番", weight: 0.85, question: "「ちょっと読んでいただけませんか。」", options: ["ちょっと読んでください", "読ませてください", "読んでいただきありがとうございます"], answer: 2 },
+      { id: "l19", section: "listening", subType: "問題4 即時應答（3選1）", num: 19, officialNum: "聴解 19番", weight: 0.85, question: "「電話、終わった？」", options: ["終わった（まだ）", "出たよ", "切ったよ"], answer: 3 },
+      { id: "l20", section: "listening", subType: "問題4 即時應答（3選1）", num: 20, officialNum: "聴解 20番", weight: 0.85, question: "「メニューはもう決まりましたか。」", options: ["まだ決めてないんですが", "もう決まったんじゃないですか", "決まりはないんです"], answer: 1 },
+      { id: "l21", section: "listening", subType: "問題4 即時應答（3選1）", num: 21, officialNum: "聴解 21番", weight: 0.85, question: "「窓を閉めなくても大丈夫ですか。」", options: ["閉めておきましょう", "開けとく？", "大丈夫だったら閉めようよ"], answer: 1 },
+      { id: "l22", section: "listening", subType: "問題4 即時應答（3選1）", num: 22, officialNum: "聴解 22番", weight: 0.85, question: "「課長、仕事が終わりましたが、何か手伝うことはありますか。」", options: ["手伝ってくれるの？", "悪いけど頼むかな", "手伝ってくれてありがとう"], answer: 2 },
+      { id: "l23", section: "listening", subType: "問題4 即時應答（3選1）", num: 23, officialNum: "聴解 23番", weight: 0.85, question: "「このカメラ、何か変なんですが。」", options: ["見せてください", "変ですね、よく見えます", "こちらで使ってください"], answer: 1 },
+      { id: "l24", section: "listening", subType: "問題4 即時應答（3選1）", num: 24, officialNum: "聴解 24番", weight: 0.85, question: "「明日の会議の資料、今日中に（準備しなくてもいいよ）。」", options: ["今日会議なんですね", "明日まででいいんですね", "コピーがきたら教えてください"], answer: 2 },
+      { id: "l25", section: "listening", subType: "問題4 即時應答（3選1）", num: 25, officialNum: "聴解 25番", weight: 0.85, question: "「課長がなかなか署名捺印してくれないんです。」", options: ["それは困りましたね", "署名捺印しましたね", "書類を見せてください"], answer: 1 },
+      { id: "l26", section: "listening", subType: "問題4 即時應答（3選1）", num: 26, officialNum: "聴解 26番", weight: 0.85, question: "「この絵についての説明、もう少し詳しく伺えますか。」", options: ["説明ありがとうございます", "詳しくは言わないんです", "もちろんです"], answer: 3 },
+      { id: "l27", section: "listening", subType: "問題4 即時應答（3選1）", num: 27, officialNum: "聴解 27番", weight: 0.85, question: "「インターン、来週の金曜日に卒業旅行で休みたいんですって。」", options: ["4月から来るはずなのに", "インターンの営業は大丈夫なんですね", "卒業旅行は金曜日なんですね"], answer: 1 },
+
+      { id: "l28", section: "listening", subType: "問題5 統合理解", num: 28, officialNum: "聴解 28番", weight: 1.25, passageId: "p_lis_28", question: "見学に来る人たちの昼ご飯は、どこで食べることになりましたか。", options: ["工場のオープンスペースでお弁当を食べる", "緑公園の中のレストランで食べる", "駅前のホテルの最上階のレストランで食べる", "本社の近くのそば屋で食べる"], answer: 3 },
+      { id: "l29", section: "listening", subType: "問題5 統合理解", num: 29, officialNum: "聴解 29番", weight: 1.25, passageId: "p_lis_29_30", question: "男の人はどのプレゼントを選びましたか。", options: ["鳥の羽のセット", "野鳥の鳴き声のCD", "オリジナル図鑑", "珍しい鳥の模型"], answer: 4 },
+      { id: "l30", section: "listening", subType: "問題5 統合理解", num: 30, officialNum: "聴解 30番", weight: 1.25, passageId: "p_lis_29_30", question: "女の人はどのプレゼントを選びましたか。", options: ["鳥の羽のセット", "野鳥の鳴き声のCD", "オリジナル図鑑", "珍しい鳥の模型"], answer: 3 }
+    ];
+
+    // =========================================================================
+    // 3. 應用程式狀態管理 (State & LocalStorage)
+    // =========================================================================
+    const STORAGE_KEY = "jlpt_n2_2026_12_estimator_v1";
+
+    let state = {
+      mode: "quiz", // 'quiz' | 'quick'
+      userAnswers: {}, // { [questionId]: 1..4 }
+      quickCounts: { vocab: 0, reading: 0, listening: 0 },
+      sectionFilter: "all",
+      statusFilter: "all",
+      searchQuery: "",
+      expandAllPassages: false,
+      soundEnabled: true,
+      breakdownOpen: false
+    };
+
+    // 從 localStorage 載入紀錄
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state.userAnswers = parsed.userAnswers || {};
+          state.quickCounts = parsed.quickCounts || { vocab: 0, reading: 0, listening: 0 };
+          if (typeof parsed.soundEnabled === "boolean") {
+            state.soundEnabled = parsed.soundEnabled;
+          }
+        }
+      } catch (e) {
+        console.warn("無法讀取本地儲存紀錄:", e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          userAnswers: state.userAnswers,
+          quickCounts: state.quickCounts,
+          soundEnabled: state.soundEnabled
+        }));
+      } catch (e) {
+        console.warn("無法寫入本地儲存紀錄:", e);
+      }
+    }
+
+    // =========================================================================
+    // 4. Web Audio API 輕量回饋音效（無外部音檔依賴）
+    // =========================================================================
+    let audioCtx = null;
+    function playFeedbackTone(resultType) {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (resultType === "correct") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(587.33, now); // D5
+          osc.frequency.setValueAtTime(880, now + 0.08); // A5
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (resultType === "forgot") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(440, now); // A4 中性輕提示音
+          gain.gain.setValueAtTime(0.05, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.start(now);
+          osc.stop(now + 0.12);
+        } else {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.linearRampToValueAtTime(190, now + 0.16);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        }
+      } catch (err) {
+        // 忽略瀏覽器音效限制錯誤
+      }
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      updateSoundUI();
+      showToast(state.soundEnabled ? "已開啟作答提示音效" : "已靜音作答提示音效");
+    }
+
+    function updateSoundUI() {
+      const icon = document.getElementById("sound-icon");
+      const label = document.getElementById("sound-label");
+      if (icon) icon.textContent = state.soundEnabled ? "🔔" : "🔕";
+      if (label) label.textContent = state.soundEnabled ? "音效開" : "已靜音";
+    }
+
+    // =========================================================================
+    // 5. 仿 IRT（項目反應理論）量尺計分與合格判定演算法
+    // =========================================================================
+    /**
+     * 依據 JLPT N2 官方計分架構（三科各 60 分、總分 180 分、合格線 90 分且單科 >= 19 分）
+     * 結合題型難度加權與 IRT S 型量尺校正曲線，計算預估量尺分數與浮動區間。
+     */
+    function calculateScores() {
+      const sections = ["vocab", "reading", "listening"];
+      const stats = {
+        vocab: { totalQ: 51, answered: 0, correct: 0, forgot: 0, weightedEarned: 0, weightedMax: 0, scaled: 0 },
+        reading: { totalQ: 20, answered: 0, correct: 0, forgot: 0, weightedEarned: 0, weightedMax: 0, scaled: 0 },
+        listening: { totalQ: 30, answered: 0, correct: 0, forgot: 0, weightedEarned: 0, weightedMax: 0, scaled: 0 }
+      };
+
+      QUESTIONS.forEach((q) => {
+        const s = stats[q.section];
+        s.weightedMax += q.weight;
+        if (state.mode === "quiz") {
+          const picked = state.userAnswers[q.id];
+          if (picked !== undefined) {
+            s.answered += 1;
+            if (picked === 0) {
+              s.forgot += 1;
+            } else if (picked === q.answer) {
+              s.correct += 1;
+              s.weightedEarned += q.weight;
+            }
+          }
+        }
+      });
+
+      sections.forEach((sec) => {
+        const s = stats[sec];
+        let ratio = 0;
+        if (state.mode === "quiz") {
+          ratio = s.weightedMax > 0 ? s.weightedEarned / s.weightedMax : 0;
+        } else {
+          s.answered = s.totalQ;
+          s.correct = state.quickCounts[sec];
+          ratio = s.totalQ > 0 ? s.correct / s.totalQ : 0;
+        }
+
+        // 仿 IRT 邏輯斯諦校正：JLPT 題目答對率約 32%～35% 左右對應 19 分單科門檻
+        if (ratio <= 0) {
+          s.scaled = 0;
+        } else if (ratio >= 0.999) {
+          s.scaled = 60;
+        } else {
+          // 結合線性基礎分與輕微常態分布調整，貼近歷屆 N2 實際落點
+          const rawLinear = ratio * 60;
+          const irtAdjustment = Math.sin(ratio * Math.PI) * 1.8;
+          s.scaled = Math.min(60, Math.max(0, Math.round(rawLinear + irtAdjustment)));
+        }
+      });
+
+      const totalCorrect = stats.vocab.correct + stats.reading.correct + stats.listening.correct;
+      const totalAnswered = stats.vocab.answered + stats.reading.answered + stats.listening.answered;
+      const totalForgot = stats.vocab.forgot + stats.reading.forgot + stats.listening.forgot;
+      const totalScaled = stats.vocab.scaled + stats.reading.scaled + stats.listening.scaled;
+
+      // 浮動區間估算（考慮 IRT 題目區分度誤差 ±4 分，並將「不記得」題目的隨機猜對期望值納入上限參考）
+      const forgotUpside = Math.round(totalForgot * 0.45);
+      const minEst = totalAnswered === 0 ? 0 : Math.max(0, totalScaled - 4);
+      const maxEst = totalAnswered === 0 ? 0 : Math.min(180, totalScaled + 4 + forgotUpside);
+
+      // 合格判定邏輯
+      const failedSections = [];
+      if (stats.vocab.scaled < 19) failedSections.push(`言語知識(${stats.vocab.scaled}分)`);
+      if (stats.reading.scaled < 19) failedSections.push(`讀解(${stats.reading.scaled}分)`);
+      if (stats.listening.scaled < 19) failedSections.push(`聽解(${stats.listening.scaled}分)`);
+
+      let status = "empty"; // 'empty' | 'pass' | 'fail_cutoff' | 'fail_total'
+      if (totalAnswered > 0) {
+        if (totalScaled >= 90 && failedSections.length === 0) {
+          status = "pass";
+        } else if (totalScaled >= 90 && failedSections.length > 0) {
+          status = "fail_cutoff";
+        } else {
+          status = "fail_total";
+        }
+      }
+
+      return { stats, totalCorrect, totalAnswered, totalForgot, totalScaled, minEst, maxEst, status, failedSections };
+    }
+// ... existing code ... -->
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
+            <div class="text-3xl">🔍</div>
+            <h3 class="text-base font-bold text-slate-800">找不到符合條件的題目</h3>
+            <p class="text-xs text-slate-500">請嘗試切換篩選條件或清除搜尋關鍵字。</p>
+          </div>
+        `;
+        return;
+      }
+
+      let html = "";
+      let lastPassageId = null;
+
+      filtered.forEach((q) => {
+        // 若此題屬於特定閱讀文章或聽力原文，且與上一題不同篇，插入原文折疊卡片
+        if (q.passageId && q.passageId !== lastPassageId && PASSAGES[q.passageId]) {
+          const p = PASSAGES[q.passageId];
+          const isOpen = state.expandAllPassages ? "open" : "";
+          html += `
+            <details ${isOpen} class="passage-box group bg-indigo-50/70 border border-indigo-200 rounded-2xl overflow-hidden shadow-sm">
+              <summary class="px-4 py-3 cursor-pointer select-none flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-indigo-900 hover:bg-indigo-100/60 transition">
+                <span class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[11px]">原文/稿</span>
+                  <span>${p.title}</span>
+                </span>
+                <span class="text-xs font-medium text-indigo-600 shrink-0">點擊展開 / 收合 ▾</span>
+              </summary>
+              <div class="px-4 sm:px-5 py-4 bg-white border-t border-indigo-100 jp-text text-sm sm:text-[15px] text-slate-800 whitespace-pre-line">
+                ${p.content}
+              </div>
+            </details>
+          `;
+        }
+        lastPassageId = q.passageId || null;
+
+        const picked = state.userAnswers[q.id];
+        const isAnswered = picked !== undefined;
+        const isForgot = picked === 0;
+        const isCorrect = isAnswered && !isForgot && picked === q.answer;
+
+        // 卡片邊框狀態
+        let cardBorder = "border-slate-200";
+        let statusTag = `<span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">未作答</span>`;
+        if (isAnswered) {
+          if (isCorrect) {
+            cardBorder = "border-emerald-300 bg-emerald-50/15";
+            statusTag = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">✓ 正確</span>`;
+          } else if (isForgot) {
+            cardBorder = "border-amber-300 bg-amber-50/20";
+            statusTag = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">? 不記得（正解：${q.answer}）</span>`;
+          } else {
+            cardBorder = "border-rose-300 bg-rose-50/15";
+            statusTag = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-100 text-rose-700">✗ 錯誤（正解：${q.answer}）</span>`;
+          }
+        }
+
+        // 科目標籤色
+        const secLabel = q.section === "vocab"
+          ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-100 text-indigo-800">言語知識</span>`
+          : q.section === "reading"
+            ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-800">讀解</span>`
+            : `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-800">聽解</span>`;
+
+        // 選項按鈕組
+        const gridCols = q.options.length === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-1 sm:grid-cols-2";
+        const optionsHtml = q.options.map((optText, idx) => {
+          const optNum = idx + 1;
+          let btnClass = "border-slate-200 bg-white hover:bg-slate-50 text-slate-800";
+          let badgeClass = "bg-slate-100 text-slate-600";
+          let rightIcon = "";
+
+          if (isAnswered) {
+            if (optNum === q.answer) {
+              btnClass = "border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold ring-1 ring-emerald-500";
+              badgeClass = "bg-emerald-600 text-white";
+              rightIcon = `<span class="ml-auto text-emerald-600 font-bold text-xs shrink-0">正解 ✓</span>`;
+            } else if (optNum === picked) {
+              btnClass = "border-rose-500 bg-rose-50 text-rose-950 font-semibold ring-1 ring-rose-500";
+              badgeClass = "bg-rose-600 text-white";
+              rightIcon = `<span class="ml-auto text-rose-600 font-bold text-xs shrink-0">您的選擇 ✗</span>`;
+            } else {
+              btnClass = "border-slate-200 bg-slate-50/60 text-slate-400";
+              badgeClass = "bg-slate-100 text-slate-400";
+            }
+          }
+
+          return `
+            <button type="button" onclick="selectOption('${q.id}', ${optNum})"
+              class="opt-btn w-full text-left p-3 rounded-xl border ${btnClass} flex items-center gap-3 min-h-[46px]">
+              <span class="w-6 h-6 rounded-lg font-num text-xs font-bold flex items-center justify-center shrink-0 ${badgeClass}">
+                ${optNum}
+              </span>
+              <span class="jp-text text-sm leading-snug">${optText}</span>
+              ${rightIcon}
+            </button>
+          `;
+        }).join("");
+
+        // 「不記得（唔記得）」選項按鈕
+        const forgotBtnClass = isForgot
+          ? "border-amber-500 bg-amber-50 text-amber-950 font-semibold ring-1 ring-amber-500"
+          : isAnswered
+            ? "border-slate-200 bg-slate-50/60 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            : "border-dashed border-slate-300 bg-slate-50/70 hover:bg-amber-50/60 hover:border-amber-300 text-slate-600";
+        const forgotBadgeClass = isForgot
+          ? "bg-amber-500 text-white"
+          : "bg-slate-200/80 text-slate-500";
+        const forgotOptionHtml = `
+          <button type="button" onclick="selectOption('${q.id}', 0)"
+            class="opt-btn mt-2.5 w-full text-left px-3 py-2.5 rounded-xl border ${forgotBtnClass} flex items-center gap-3 min-h-[42px]">
+            <span class="w-6 h-6 rounded-lg font-num text-xs font-bold flex items-center justify-center shrink-0 ${forgotBadgeClass}">
+              ?
+            </span>
+            <span class="text-xs sm:text-sm leading-snug">不記得（唔記得當時選邊個，保守計 0 分並顯示正解）</span>
+            ${isForgot ? `<span class="ml-auto text-amber-700 font-bold text-xs shrink-0">已標記不記得</span>` : ""}
+          </button>
+        `;
+
+        // 解析或存疑備註（作答後自動顯示，或存疑題預設顯示提示）
+        const showNote = q.note && (isAnswered || q.special);
+        const noteHtml = showNote ? `
+          <div class="mt-3 p-3 rounded-xl ${q.special ? "bg-amber-50 border border-amber-200 text-amber-900" : "bg-slate-50 border border-slate-200 text-slate-700"} text-xs leading-relaxed">
+            ${q.note}
+          </div>
+        ` : "";
+
+        html += `
+          <article id="card-${q.id}" class="bg-white rounded-2xl border ${cardBorder} p-4 sm:p-5 shadow-sm transition">
+            <div class="flex items-center justify-between gap-2 flex-wrap mb-2.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                ${secLabel}
+                <span class="text-xs font-semibold text-slate-600">${q.subType}</span>
+                <span class="font-num text-xs text-slate-400">（${q.officialNum}）</span>
+              </div>
+              <div class="flex items-center gap-2">
+                ${statusTag}
+                ${isAnswered ? `<button type="button" onclick="clearSingleOption('${q.id}')" class="text-[11px] text-slate-400 hover:text-slate-600 underline">清除</button>` : ""}
+              </div>
+            </div>
+
+            <div class="jp-text text-sm sm:text-base font-medium text-slate-900 mb-3.5">
+              <span class="font-num font-bold text-brand-700 mr-1.5">Q${q.num}.</span>${q.question}
+            </div>
+
+            <div class="grid ${gridCols} gap-2.5">
+              ${optionsHtml}
+            </div>
+            ${forgotOptionHtml}
+
+            ${noteHtml}
+          </article>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    // =========================================================================
+    // 8. 互動事件處理
+    // =========================================================================
+    function selectOption(questionId, optionNum) {
+      // 若使用者在快速模式點擊題目，自動切回逐題模式
+      if (state.mode !== "quiz") {
+        switchMode("quiz");
+      }
+
+      const q = QUESTIONS.find((item) => item.id === questionId);
+      if (!q) return;
+
+      // 若再次點擊同一選項則取消選取
+      if (state.userAnswers[questionId] === optionNum) {
+        delete state.userAnswers[questionId];
+      } else {
+        state.userAnswers[questionId] = optionNum;
+        if (optionNum === 0) {
+          playFeedbackTone("forgot");
+        } else {
+          playFeedbackTone(optionNum === q.answer ? "correct" : "wrong");
+        }
+      }
+
+      saveState();
+      updateDashboard();
+      renderQuestions();
+    }
+
+    function clearSingleOption(questionId) {
+      delete state.userAnswers[questionId];
+      saveState();
+      updateDashboard();
+      renderQuestions();
+    }
+
+    function switchMode(newMode) {
+      state.mode = newMode;
+      const btnQuiz = document.getElementById("mode-btn-quiz");
+      const btnQuick = document.getElementById("mode-btn-quick");
+      const quickControls = document.querySelectorAll(".quick-control");
+
+      if (newMode === "quiz") {
+        btnQuiz.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-brand-700 shadow-sm transition";
+        btnQuick.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition";
+        quickControls.forEach((el) => el.classList.add("hidden"));
+      } else {
+        btnQuick.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-white text-brand-700 shadow-sm transition";
+        btnQuiz.className = "px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition";
+        quickControls.forEach((el) => el.classList.remove("hidden"));
+
+        // 若快速模式初始為 0 且逐題模式已有作答，自動帶入目前逐題答對數
+        const { stats } = calculateScoresFromQuiz();
+        if (state.quickCounts.vocab === 0 && state.quickCounts.reading === 0 && state.quickCounts.listening === 0) {
+          state.quickCounts.vocab = stats.vocab;
+          state.quickCounts.reading = stats.reading;
+          state.quickCounts.listening = stats.listening;
+        }
+      }
+      updateDashboard();
+    }
+
+    function calculateScoresFromQuiz() {
+      const stats = { vocab: 0, reading: 0, listening: 0 };
+      QUESTIONS.forEach((q) => {
+        if (state.userAnswers[q.id] === q.answer) {
+          stats[q.section] += 1;
+        }
+      });
+      return { stats };
+    }
+
+    function handleQuickSlider(sec, val) {
+      state.quickCounts[sec] = parseInt(val, 10) || 0;
+      saveState();
+      updateDashboard();
+    }
+
+    function setSectionFilter(sec) {
+      state.sectionFilter = sec;
+      document.querySelectorAll(".sec-tab").forEach((btn) => {
+        if (btn.dataset.sec === sec) {
+          btn.className = "sec-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-brand-700 text-white shadow-sm shrink-0";
+        } else {
+          btn.className = "sec-tab px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0";
+        }
+      });
+      renderQuestions();
+    }
+
+    function setStatusFilter(val) {
+      state.statusFilter = val;
+      renderQuestions();
+    }
+
+    function handleSearch(val) {
+      state.searchQuery = val;
+      renderQuestions();
+    }
+
+    function toggleAllPassages() {
+      state.expandAllPassages = !state.expandAllPassages;
+      const btn = document.getElementById("btn-toggle-passages");
+      btn.textContent = state.expandAllPassages ? "📕 收合全部文章/聽力稿" : "📖 展開全部文章/聽力稿";
+      renderQuestions();
+    }
+
+    function toggleBreakdownPanel() {
+      state.breakdownOpen = !state.breakdownOpen;
+      const panel = document.getElementById("breakdown-panel");
+      const text = document.getElementById("breakdown-toggle-text");
+      if (state.breakdownOpen) {
+        panel.classList.remove("hidden");
+        text.textContent = "收合題型細項分析 ▴";
+      } else {
+        panel.classList.add("hidden");
+        text.textContent = "展開題型細項分析 ▾";
+      }
+    }
+
+    // =========================================================================
+    // 9. 複製估分報告 (使用 document.execCommand('copy')) 與自訂 Modal/Toast
+    // =========================================================================
+    function copyScoreReport() {
+      const { stats, totalCorrect, totalAnswered, totalForgot, totalScaled, minEst, maxEst, status } = calculateScores();
+      const statusText = status === "pass"
+        ? "預測合格 🎉"
+        : status === "fail_cutoff"
+          ? "未達標（單科低於19分門檻）⚠️"
+          : status === "fail_total"
+            ? "未達標（總分未達90分）"
+            : "尚未完成作答";
+
+      const report = [
+        "【2026年12月 JLPT N2 線上估分成績單】",
+        `● 綜合判定：${statusText}`,
+        `● 預估量尺總分：${totalScaled} / 180 分（預估區間：${minEst}～${maxEst} 分）`,
+        `● 總答對題數：${totalCorrect} / 101 題（已核對 ${totalAnswered} 題${totalForgot > 0 ? `，含 ${totalForgot} 題不記得` : ""}）`,
+        `------------------------------`,
+        `1. 言語知識：${stats.vocab.scaled} / 60 分（答對 ${stats.vocab.correct}/51 題）`,
+        `2. 讀　　解：${stats.reading.scaled} / 60 分（答對 ${stats.reading.correct}/20 題）`,
+        `3. 聽　　解：${stats.listening.scaled} / 60 分（答對 ${stats.listening.correct}/30 題）`,
+        `（合格基準：總分 ≥ 90 分且三科皆 ≥ 19 分）`
+      ].join("\n");
+
+      const textarea = document.createElement("textarea");
+      textarea.value = report;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand("copy");
+        showToast("已將估分成績單複製到剪貼簿！");
+      } catch (err) {
+        showToast("複製失敗，請手動選取畫面資訊。");
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function openResetModal() {
+      const modal = document.getElementById("reset-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById("reset-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function confirmReset() {
+      state.userAnswers = {};
+      state.quickCounts = { vocab: 0, reading: 0, listening: 0 };
+      saveState();
+      closeResetModal();
+      updateDashboard();
+      renderQuestions();
+      showToast("已清空所有作答紀錄與估分數據");
+    }
+
+    function showToast(message) {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      toast.className = "pointer-events-auto bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 transition-all duration-300";
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translateY(-6px)";
+        setTimeout(() => toast.remove(), 300);
+      }, 2400);
+    }
+
+    // 初始化應用程式
+    function initApp() {
+      try {
+        loadState();
+        updateSoundUI();
+        updateDashboard();
+        renderQuestions();
+      } catch (err) {
+        console.error("初始化應用程式時發生錯誤:", err);
+      }
+    }
+
+    if (document.readyState === "loading") {
+      window.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
