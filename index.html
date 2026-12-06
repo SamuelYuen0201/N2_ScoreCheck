@@ -897,7 +897,250 @@
 
       return { stats, totalCorrect, totalAnswered, totalForgot, totalScaled, minEst, maxEst, status, failedSections };
     }
-// ... existing code ... -->
+
+    // =========================================================================
+    // 6. 儀表板與分科統計介面更新 (updateDashboard & renderBreakdown)
+    // =========================================================================
+    function updateDashboard() {
+      const { stats, totalCorrect, totalAnswered, totalForgot, totalScaled, minEst, maxEst, status, failedSections } = calculateScores();
+
+      // 1. 總分圓環 (r = 52 -> circumference ≈ 326.73)
+      const circumference = 326.73;
+      const ratio = Math.min(1, Math.max(0, totalScaled / 180));
+      const offset = circumference * (1 - ratio);
+      const ringEl = document.getElementById("total-ring");
+      if (ringEl) {
+        ringEl.style.strokeDashoffset = offset.toFixed(2);
+        if (status === "pass") {
+          ringEl.style.stroke = "#10b981";
+        } else if (status === "fail_cutoff" || status === "fail_total") {
+          ringEl.style.stroke = "#f43f5e";
+        } else {
+          ringEl.style.stroke = "#4f46e5";
+        }
+      }
+
+      // 2. 總分數字、區間與答對進度
+      const totalScoreEl = document.getElementById("total-scaled-score");
+      if (totalScoreEl) totalScoreEl.textContent = totalScaled;
+
+      const rangeEl = document.getElementById("score-range-text");
+      if (rangeEl) {
+        rangeEl.textContent = totalAnswered === 0 ? "區間 -- ~ --" : `區間 ${minEst} ~ ${maxEst}`;
+      }
+
+      const correctCountEl = document.getElementById("total-correct-count");
+      if (correctCountEl) correctCountEl.textContent = totalCorrect;
+
+      const answeredCountEl = document.getElementById("total-answered-count");
+      if (answeredCountEl) answeredCountEl.textContent = totalAnswered;
+
+      const forgotHintEl = document.getElementById("forgot-count-hint");
+      const forgotCountEl = document.getElementById("total-forgot-count");
+      if (forgotHintEl && forgotCountEl) {
+        if (state.mode === "quiz" && totalForgot > 0) {
+          forgotHintEl.classList.remove("hidden");
+          forgotCountEl.textContent = totalForgot;
+        } else {
+          forgotHintEl.classList.add("hidden");
+        }
+      }
+
+      // 3. 合格徽章與詳細提示條
+      const passBadge = document.getElementById("pass-badge");
+      const passBanner = document.getElementById("pass-detail-banner");
+      const mobilePassBadge = document.getElementById("mobile-pass-badge");
+
+      if (status === "empty") {
+        if (passBadge) {
+          passBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600";
+          passBadge.textContent = "尚未完成作答";
+        }
+        if (passBanner) {
+          passBanner.className = "p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed";
+          passBanner.innerHTML = "💡 開始點選題目選項後，系統將即時依據各題型權重與 JLPT 常態分布換算預估量尺分數。";
+        }
+        if (mobilePassBadge) {
+          mobilePassBadge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300";
+          mobilePassBadge.textContent = "待作答";
+        }
+      } else if (status === "pass") {
+        if (passBadge) {
+          passBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800";
+          passBadge.textContent = "🎉 預測合格";
+        }
+        if (passBanner) {
+          passBanner.className = "p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 leading-relaxed";
+          passBanner.innerHTML = `✅ <strong>恭喜！目前預估已達 JLPT N2 合格標準</strong>：總分 <strong>${totalScaled} 分</strong>（≥ 90 分），且言語知識、讀解、聽解三科皆達 19 分單科門檻。`;
+        }
+        if (mobilePassBadge) {
+          mobilePassBadge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 text-white";
+          mobilePassBadge.textContent = "預測合格 ✓";
+        }
+      } else if (status === "fail_cutoff") {
+        if (passBadge) {
+          passBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800";
+          passBadge.textContent = "⚠️ 單科未達門檻";
+        }
+        if (passBanner) {
+          passBanner.className = "p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed";
+          passBanner.innerHTML = `⚠️ <strong>總分雖達 90 分，但單科未達 19 分門檻</strong>：目前未達標科目為 <strong>${failedSections.join("、")}</strong>，依規定任一單科低於 19 分仍判定不合格。`;
+        }
+        if (mobilePassBadge) {
+          mobilePassBadge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950";
+          mobilePassBadge.textContent = "單科未達19";
+        }
+      } else {
+        const diff = Math.max(0, 90 - totalScaled);
+        if (passBadge) {
+          passBadge.className = "px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700";
+          passBadge.textContent = "距離合格差 " + diff + " 分";
+        }
+        if (passBanner) {
+          const extraCutoff = failedSections.length > 0 ? `，同時需注意 <strong>${failedSections.join("、")}</strong> 尚未達 19 分單科門檻` : "";
+          passBanner.className = "p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 leading-relaxed";
+          passBanner.innerHTML = `📌 目前預估總分為 <strong>${totalScaled} 分</strong>，距離 90 分合格線尚差 <strong>${diff} 分</strong>${extraCutoff}（已核對 ${totalAnswered}/101 題）。`;
+        }
+        if (mobilePassBadge) {
+          mobilePassBadge.className = "px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 text-white";
+          mobilePassBadge.textContent = `差 ${diff} 分`;
+        }
+      }
+
+      // 4. 更新三大科目卡片與手機版懸浮列
+      ["vocab", "reading", "listening"].forEach((sec) => {
+        const s = stats[sec];
+        const acc = s.totalQ > 0 ? Math.round((s.correct / s.totalQ) * 100) : 0;
+
+        const scoreEl = document.getElementById(`score-${sec}`);
+        const correctEl = document.getElementById(`correct-${sec}`);
+        const accEl = document.getElementById(`acc-${sec}`);
+        const barEl = document.getElementById(`bar-${sec}`);
+        const badgeEl = document.getElementById(`badge-${sec}`);
+        const sliderEl = document.getElementById(`slider-${sec}`);
+        const qvalEl = document.getElementById(`qval-${sec}`);
+
+        if (scoreEl) scoreEl.textContent = s.scaled;
+        if (correctEl) correctEl.textContent = s.correct;
+        if (accEl) accEl.textContent = `${acc}%`;
+        if (barEl) barEl.style.width = `${Math.min(100, (s.scaled / 60) * 100)}%`;
+        if (sliderEl) sliderEl.value = state.quickCounts[sec];
+        if (qvalEl) qvalEl.textContent = `${state.quickCounts[sec]} 題`;
+
+        if (badgeEl) {
+          if (s.answered === 0 && state.mode === "quiz") {
+            badgeEl.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500";
+            badgeEl.textContent = "待測";
+          } else if (s.scaled >= 19) {
+            badgeEl.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700";
+            badgeEl.textContent = "過門檻 ✓";
+          } else {
+            badgeEl.className = "text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700";
+            badgeEl.textContent = "未達 19";
+          }
+        }
+      });
+
+      const mTotal = document.getElementById("mobile-total-score");
+      const mVocab = document.getElementById("mobile-vocab-score");
+      const mReading = document.getElementById("mobile-reading-score");
+      const mListening = document.getElementById("mobile-listening-score");
+      if (mTotal) mTotal.textContent = totalScaled;
+      if (mVocab) mVocab.textContent = stats.vocab.scaled;
+      if (mReading) mReading.textContent = stats.reading.scaled;
+      if (mListening) mListening.textContent = stats.listening.scaled;
+
+      renderBreakdown();
+    }
+
+    function renderBreakdown() {
+      const grid = document.getElementById("subtype-grid");
+      if (!grid) return;
+
+      const groups = {};
+      QUESTIONS.forEach((q) => {
+        if (!groups[q.subType]) {
+          groups[q.subType] = { subType: q.subType, section: q.section, total: 0, correct: 0, answered: 0 };
+        }
+        groups[q.subType].total += 1;
+        const picked = state.userAnswers[q.id];
+        if (picked !== undefined) {
+          groups[q.subType].answered += 1;
+          if (picked === q.answer) {
+            groups[q.subType].correct += 1;
+          }
+        }
+      });
+
+      grid.innerHTML = Object.values(groups).map((g) => {
+        const pct = g.total > 0 ? Math.round((g.correct / g.total) * 100) : 0;
+        const colorClass = g.answered === 0
+          ? "text-slate-500"
+          : pct >= 60
+            ? "text-emerald-700"
+            : pct >= 35
+              ? "text-amber-700"
+              : "text-rose-600";
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
+            <div class="font-semibold text-slate-700 truncate" title="${g.subType}">${g.subType}</div>
+            <div class="flex items-baseline justify-between mt-1.5 font-num">
+              <span class="text-slate-500">${g.correct}/${g.total} 題</span>
+              <span class="font-bold ${colorClass}">${pct}%</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 7. 題目列表渲染 (renderQuestions)
+    // =========================================================================
+    function renderQuestions() {
+      const container = document.getElementById("questions-container");
+      if (!container) return;
+
+      const query = (state.searchQuery || "").trim().toLowerCase();
+
+      const filtered = QUESTIONS.filter((q) => {
+        // 1. 科目篩選
+        if (state.sectionFilter !== "all" && q.section !== state.sectionFilter) {
+          return false;
+        }
+
+        // 2. 狀態篩選
+        const picked = state.userAnswers[q.id];
+        const isAnswered = picked !== undefined;
+        const isForgot = picked === 0;
+        const isCorrect = isAnswered && !isForgot && picked === q.answer;
+        const isWrong = isAnswered && !isForgot && picked !== q.answer;
+
+        if (state.statusFilter === "unanswered" && isAnswered) return false;
+        if (state.statusFilter === "wrong" && !isWrong) return false;
+        if (state.statusFilter === "forgot" && !isForgot) return false;
+        if (state.statusFilter === "correct" && !isCorrect) return false;
+        if (state.statusFilter === "special" && !q.special) return false;
+
+        // 3. 關鍵字搜尋（題號、題幹、選項、解析、對應原文）
+        if (query) {
+          const passageText = q.passageId && PASSAGES[q.passageId] ? PASSAGES[q.passageId].content : "";
+          const haystack = [
+            `q${q.num}`,
+            String(q.num),
+            q.officialNum,
+            q.subType,
+            q.question.replace(/<[^>]+>/g, ""),
+            q.options.join(" "),
+            q.note || "",
+            passageText
+          ].join(" ").toLowerCase();
+
+          if (!haystack.includes(query)) return false;
+        }
+
+        return true;
+      });
+
       if (filtered.length === 0) {
         container.innerHTML = `
           <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-2">
